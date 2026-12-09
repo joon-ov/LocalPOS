@@ -113,7 +113,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 
 | Milestone | ACs in scope | Pass | Failing | Notes |
 |---|---|---|---|---|
-| M0 | 0 | 0 | 0 | Scaffold only |
+| M0 | 0 | 0 | 0 | Scaffold only — **complete**; see `specs/review/m0-report.md` |
 | M1 | 13 | — | — | |
 | M2 | 12 | — | — | |
 | M3 | 13 | — | — | |
@@ -123,5 +123,12 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | M7 | 22 (dashboard + reports) | — | — | |
 | M8 | 25 (users + settings) | — | — | |
 | M9 | all 144 regression | — | — | |
+
+## 7. M0 infrastructure evidence (no acceptance criteria)
+
+M0 has no product acceptance criteria. It is verified by the scaffold gates in
+`specs/review/m0-report.md`: `typecheck`, `lint`, 19 Vitest tests, production build, and the
+Playwright Electron smoke test. Infrastructure proven at M0: migrations 1–2, immutability triggers,
+sale arithmetic CHECKs, trusted-sender guard, `Result` envelope, and the offline/CSP posture.
 
 A milestone is not reported complete while any in-scope criterion is failing or untested.

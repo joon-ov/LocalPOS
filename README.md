@@ -4,9 +4,10 @@ An offline, single-station, desktop Point-of-Sale application for retail use. Sa
 inventory, payments recording, digital receipts, history, reporting, authentication and user
 management — all through the graphical interface, with **no hardware integration of any kind**.
 
-> **Status: Phase 1–3 complete (specification). Application code not started.**
-> Implementation begins only after the specification is reviewed and approved.
-> See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md).
+> **Status: Phase 1–3 complete (specification). M0 (scaffold) implemented and verified.**
+> Next milestone: M1 — onboarding, authentication, session, app shell.
+> See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md) and
+> [`specs/review/m0-report.md`](specs/review/m0-report.md).
 
 ---
 
@@ -49,23 +50,28 @@ docs/
   reference/               Reference material (screenshots, notes)
 ```
 
-## 4. Proposed stack (short form)
+## 4. Stack (short form)
 
-Electron 45 · React 19 · TypeScript 7 · Vite 8 (`electron-vite`) · Tailwind CSS 4 ·
-SQLite (`better-sqlite3`) · Zustand · Zod · Recharts · Vitest · Playwright.
+Electron 45 · React 19 · TypeScript 5.9 · Vite 8 (`electron-vite`) · Tailwind CSS 4 ·
+SQLite (`node:sqlite`) · Zustand · Zod · Recharts · Vitest · Playwright.
 Full rationale and rejected alternatives: [`docs/01-technology-stack.md`](docs/01-technology-stack.md).
 
-## 5. Planned repository layout
+## 5. Repository layout
 
 ```
 src/
-  main/       Electron main process — windows, IPC handlers, services, database access
+  main/       Electron main process
+    index.ts      app lifecycle, single-instance lock, window, menu, CSP/network guards
+    db/           connection + pragmas, migration runner, transactions, driver port
+    ipc/          trusted-sender guard, Result envelope, channel registration
+    services/     business rules (settings in M0; auth, sales, inventory… in later milestones)
+    logger.ts     rotating app.log writer
   preload/    contextBridge surface exposed to the renderer (the only IPC entry point)
-  renderer/   React UI (screens, components, state, styling)
-  shared/     Types, Zod schemas, constants, money helpers shared by all three
+  renderer/   React UI (Tailwind tokens, M0 placeholder screen)
+  shared/     Types, constants, money helpers shared by all three
 database/
-  migrations/ Versioned SQL migrations
-  seeds/      First-run and demo seed data
+  migrations/ 001_init.sql, 002_seed_defaults.sql (forward-only)
+  seeds/      Optional demo data (never auto-applied)
 tests/
   unit/       Pure logic, money math, validation
   integration/ Services against a temporary SQLite database
@@ -75,8 +81,19 @@ docs/         Engineering notes and decisions
 specs/        Specifications (source of truth)
 ```
 
-## 6. How to proceed
+## 6. Getting started
 
-1. Read the Phase 3 review and answer the open questions (or accept the proposed defaults).
-2. Approve the specification.
-3. Implementation starts at Milestone M0 (scaffold) per `specs/implementation-plan.md`.
+```bash
+npm install          # no native modules are built
+npm run dev          # Electron + Vite dev server
+npm test             # Vitest unit + integration (in-memory SQLite)
+npm run test:e2e     # builds, then drives the packaged app with Playwright
+npm run typecheck    # strict TypeScript, main + renderer
+npm run lint         # ESLint (flat config)
+npm run build        # production bundle in out/
+npm run dist         # installable package via electron-builder
+```
+
+The database is created on first launch at `{userData}/pos.sqlite`; set `POS_DB_PATH` to override it
+(used by the E2E suite). There is no default account: the first Admin will be created by the
+onboarding flow in M1.

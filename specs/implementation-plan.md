@@ -36,6 +36,8 @@ A milestone is reported as **partial** if any exit criterion is unmet.
 
 ### M0 — Scaffold (no product behavior)
 
+**Status:** Complete (2026-12-09) — evidence in `specs/review/m0-report.md`.
+
 **Deliverables**
 - `package.json` with pinned versions and scripts: `dev`, `build`, `typecheck`, `lint`, `format`,
   `test`, `test:e2e`, `dist`.
@@ -296,8 +298,8 @@ Estimates are for a single developer with the specs already approved. They exclu
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| R-01 | `better-sqlite3` fails to rebuild for Electron 45's ABI | Medium | High | `electron-builder install-app-deps` in postinstall; documented fallbacks (`node:sqlite` adapter) behind `DatabasePort`; verified at M0 before any feature work |
-| R-02 | Reference image for the Sales screen is missing (OQ-01) | High | Medium | Layout specified from the written brief; reviewer supplies the image before M4 UI sign-off; structure is locked either way |
+| R-01 | **Resolved at M0:** native SQLite rebuild impossible (path contains a space) | ~~Medium~~ | ~~High~~ | Switched to Node's built-in `node:sqlite` (verified in Electron 45 and Node 26); no native addon, no ABI rebuild |
+| R-02 | Reference image for the Sales screen is missing (OQ-01 / D-01) | Resolved | Low | **Placeholders approved**; layout specified from the written brief; reconcile visuals only if an image is supplied |
 | R-03 | Scope creep (refunds, split tender, credit sales) | Medium | Medium | Constitution Art. 2/7; deferred items listed in §7; any addition needs approval |
 | R-04 | Money rounding disputes | Low | High | Centavo integers, single rounding point, exhaustive table tests, DB CHECK constraints |
 | R-05 | Timezone/day-boundary errors in receipts and reports | Medium | Medium | Store UTC, convert once, range helper with `[from, to)` semantics, midnight tests |

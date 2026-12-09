@@ -17,10 +17,11 @@ project must actively refuse hardware APIs (constitution enforces this).
 
 ## ADR-002 — SQLite in the main process, accessed only through services
 
-**Status:** Proposed
+**Status:** When planning, "Proposed" with `better-sqlite3`; **driver superseded by ADR-013** (Node built-in
+`node:sqlite`). The architectural rule below is unchanged and approved.
 **Context:** Data must be local, transactional, and safe against a reloading/closing window.
-**Decision:** `better-sqlite3` opens the database in the Electron **main** process. The renderer
-holds no database handle. All reads/writes go through `src/main/services/*` invoked over typed IPC.
+**Decision:** SQLite opens in the Electron **main** process. The renderer holds no database handle.
+All reads/writes go through `src/main/services/*` invoked over typed IPC.
 **Consequences:** A single writer, simple transactions, no cross-process locking issues. Every new
 query lives in main and is reviewed for integrity. The renderer stays sandboxed.
 
@@ -139,3 +140,19 @@ Downgrades are not supported; backup-and-restore is the rollback strategy.
 **Decision:** The app makes zero network requests. No crash reporting or analytics. Updates are
 installed manually by the operator. CSP forbids remote origins.
 **Consequences:** Simpler security review; the operator is responsible for installing new versions.
+
+---
+
+## ADR-013 — Use Node's built-in `node:sqlite` instead of a native addon
+
+**Status:** Implemented at M0 (2026-12-09)
+**Context:** ADR-002 originally chose `better-sqlite3`. During M0 the native rebuild failed because the
+repository path contains a space (`node-gyp` limitation), and an ABI mismatch between Electron 45's
+Node 24 and the test runner's Node 26 would remain a maintenance risk.
+**Decision:** Use the **stable `node:sqlite` module** that ships with Electron 45's Node 24 (and Node 26
+for tests). Access is wrapped by a small `DatabasePort` interface in `src/main/db/`.
+**Verification:** An Electron main-process probe opened an in-memory database and ran DDL/DML/queries
+successfully; Vitest uses the same API. No native module is installed.
+**Consequences:** Zero native build steps, no `asarUnpack`, deterministic CI. The port keeps a driver
+swap possible. `node:sqlite` has a slightly smaller API surface than `better-sqlite3`, so transaction
+helpers and statement wrappers live in `src/main/db/` rather than a third-party library.

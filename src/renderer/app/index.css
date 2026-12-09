@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens from specs/ui-design.md §2.
+ * Tailwind 4 reads these into utilities: bg-brand-700, text-ink, border-line…
+ */
+@theme {
+  --color-brand-50: #ecfdf7;
+  --color-brand-100: #d1fae9;
+  --color-brand-200: #a7f3d6;
+  --color-brand-300: #6ee7bf;
+  --color-brand-400: #34d3a4;
+  --color-brand-500: #14b88c;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #0b3b36;
+
+  --color-canvas: #f6f9f8;
+  --color-surface: #ffffff;
+  --color-line: #dbe7e4;
+  --color-ink: #12211f;
+  --color-muted: #5b6f6b;
+
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Desktop app: never show a text cursor on non-input surfaces. */
+body {
+  user-select: none;
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+}

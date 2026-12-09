@@ -1,0 +1,255 @@
+import { app, BrowserWindow, dialog, Menu, session } from 'electron'
+import type { MenuItemConstructorOptions } from 'electron'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { openDatabase } from './db/connection'
+import { getSchemaVersion, LATEST_SCHEMA_VERSION, migrate } from './db/migrate'
+import type { DatabasePort } from './db/port'
+import { registerIpc } from './ipc'
+import type { IpcContext } from './ipc/context'
+import { createLogger, logPathFor } from './logger'
+import type { Logger } from './logger'
+import { SettingsService } from './services/settings.service'
+import { APP_NAME, DB_FILE_NAME } from '../shared/constants'
+
+const isDev = !app.isPackaged
+const rendererDevUrl = process.env.ELECTRON_RENDERER_URL
+const rendererIndex = join(__dirname, '../renderer/index.html')
+
+let mainWindow: BrowserWindow | null = null
+let database: DatabasePort | null = null
+let logger: Logger = createLogger(null, { console: isDev })
+
+app.setName(APP_NAME)
+
+function resolveDbPath(): string {
+  const override = process.env.POS_DB_PATH
+  if (override && override.trim() !== '') return override
+  return join(app.getPath('userData'), DB_FILE_NAME)
+}
+
+/** Copy the database before applying pending migrations (database-design §8). */
+function backupBeforeMigration(dbPath: string, userData: string): void {
+  if (!existsSync(dbPath)) return
+  try {
+    const targetDir = join(userData, 'backups', 'migrations')
+    mkdirSync(targetDir, { recursive: true })
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    copyFileSync(dbPath, join(targetDir, `pos-${stamp}.sqlite`))
+  } catch (error) {
+    logger.warn('migration.backup_failed', {
+      message: error instanceof Error ? error.message : String(error),
+    })
+  }
+}
+
+function assertIntegrity(db: DatabasePort): void {
+  const row = db.prepare('PRAGMA integrity_check').get<{ integrity_check: string }>()
+  if (row?.integrity_check !== 'ok') {
+    throw new Error(`Database integrity check failed: ${row?.integrity_check ?? 'no result'}`)
+  }
+}
+
+function openAndMigrate(dbPath: string): { db: DatabasePort; settings: SettingsService } {
+  const existedBefore = existsSync(dbPath)
+  mkdirSync(dirname(dbPath), { recursive: true })
+
+  const db = openDatabase(dbPath)
+
+  let currentVersion = 0
+  try {
+    currentVersion = getSchemaVersion(db)
+  } catch {
+    currentVersion = 0
+  }
+
+  if (existedBefore && currentVersion < LATEST_SCHEMA_VERSION) {
+    backupBeforeMigration(dbPath, app.getPath('userData'))
+  }
+
+  const result = migrate(db)
+  if (result.applied.length > 0) {
+    logger.info('migration.applied', { from: result.from, to: result.to, versions: result.applied })
+  }
+  assertIntegrity(db)
+
+  return { db, settings: new SettingsService(db) }
+}
+
+function trustedOrigins(): string[] {
+  if (rendererDevUrl) return [rendererDevUrl]
+  return [pathToFileURL(join(__dirname, '../renderer/')).href]
+}
+
+function buildMenu(): void {
+  // Windows/Linux production is a kiosk-style window with no menu bar.
+  if (process.platform !== 'darwin' && app.isPackaged) {
+    Menu.setApplicationMenu(null)
+    return
+  }
+
+  const template: MenuItemConstructorOptions[] = [
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+    {
+      label: 'File',
+      submenu: [
+        process.platform === 'darwin' ? { role: 'close' as const } : { role: 'quit' as const },
+      ],
+    },
+    { role: 'editMenu' },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'reload' as const, visible: isDev },
+        { role: 'toggleDevTools' as const, visible: isDev },
+        { type: 'separator' as const, visible: isDev },
+        { role: 'resetZoom' as const },
+        { role: 'zoomIn' as const },
+        { role: 'zoomOut' as const },
+      ],
+    },
+    { role: 'windowMenu' },
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1180,
+    minHeight: 720,
+    show: false,
+    backgroundColor: '#F6F9F8',
+    title: APP_NAME,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      webSecurity: true,
+      spellcheck: false,
+    },
+  })
+
+  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
+
+  // No popups, no external navigation, no webviews.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    logger.warn('window.open_denied', { url })
+    return { action: 'deny' }
+  })
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    event.preventDefault()
+    logger.warn('navigation.denied', { url })
+  })
+  mainWindow.webContents.on('will-attach-webview', (event) => {
+    event.preventDefault()
+  })
+
+  if (rendererDevUrl) {
+    void mainWindow.loadURL(rendererDevUrl)
+  } else {
+    void mainWindow.loadFile(rendererIndex)
+  }
+}
+
+function configureSession(): void {
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
+    callback(false)
+  })
+  session.defaultSession.setPermissionCheckHandler(() => false)
+
+  // The shipped app is offline by design (ADR-012): no HTTP(S)/WebSocket request
+  // can leave the process. In development the Vite server is still reachable.
+  if (app.isPackaged) {
+    session.defaultSession.webRequest.onBeforeRequest(
+      { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
+      (_details, callback) => {
+        callback({ cancel: true })
+      },
+    )
+  }
+}
+
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.focus()
+  })
+
+  app.whenReady().then(() => {
+    logger = createLogger(logPathFor(app.getPath('userData')), { console: isDev })
+
+    const dbPath = resolveDbPath()
+    let opened: { db: DatabasePort; settings: SettingsService }
+    try {
+      opened = openAndMigrate(dbPath)
+      logger.info('app.started', {
+        version: app.getVersion(),
+        dbPath,
+        schemaVersion: getSchemaVersion(opened.db),
+      })
+    } catch (error) {
+      logger.error('app.startup_failed', {
+        message: error instanceof Error ? error.message : String(error),
+      })
+      dialog.showErrorBox(
+        'POS System could not start',
+        `The database could not be opened or upgraded.\n\n${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      )
+      app.quit()
+      return
+    }
+
+    database = opened.db
+    configureSession()
+
+    const context: IpcContext = {
+      db: opened.db,
+      settings: opened.settings,
+      logger,
+      trustedOrigins: trustedOrigins(),
+      appVersion: app.getVersion(),
+      dbPath,
+      isPackaged: app.isPackaged,
+      platform: process.platform,
+    }
+    registerIpc(context)
+    buildMenu()
+    createWindow()
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
+  })
+}
+
+app.on('web-contents-created', (_event, contents) => {
+  contents.on('will-navigate', (event) => event.preventDefault())
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contents.on('will-attach-webview', (event) => event.preventDefault())
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})
+
+app.on('before-quit', () => {
+  try {
+    database?.close()
+  } catch {
+    // Closing is best-effort during shutdown.
+  }
+  database = null
+})

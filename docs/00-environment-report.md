@@ -12,7 +12,7 @@ in the brief; it was **completely empty** at start — no files, no git reposito
 | Node.js | v26.5.0 | ✅ Modern LTS line; ESM, fetch, `node:crypto.scrypt` available |
 | npm | 11.17.0 | ✅ |
 | Git | 2.55.0 | ✅ |
-| SQLite CLI | 3.54.0 | ✅ Useful for inspecting the app database during development |
+| SQLite | 3.54.0 CLI / 3.54.1 library | ✅ Native `node:sqlite` verified in Electron 45 and Node 26 |
 | Python | 3.14.6 | Present but **not required** by the proposed stack |
 
 No package manager files, lockfiles, or existing source were present. No conflicting global
@@ -36,7 +36,7 @@ configuration was detected in the directory.
 | react | 19.3.1 | UI |
 | vite | 8.4.2 | Bundler (driven by electron-vite) |
 | tailwindcss | 4.3.5 | Design tokens / styling |
-| better-sqlite3 | 13.2.0 | Synchronous SQLite driver in the main process |
+| node:sqlite | built-in (Node 24/26) | Synchronous SQLite driver in the main process |
 | zustand | 5.1.0 | Cart & session UI state |
 | recharts | 3.11.3 | Reports charts |
 | zod | 4.6.7 | Runtime validation (shared schemas) |
@@ -48,18 +48,16 @@ configuration was detected in the directory.
 These versions are **targets**; they will be pinned exactly in `package.json` when implementation
 starts, so the approved numbers here are reviewable now.
 
-## Native-module note (risk R-01)
+## Native-module note — **resolved at M0**
 
-`better-sqlite3` is a native addon and must be compiled against Electron's ABI
-(`electron-builder install-app-deps` / `@electron/rebuild` in `postinstall`). This is a standard,
-well-trodden setup on macOS and Windows. Two documented fallbacks exist if a rebuild ever fails:
+`node:sqlite` (built into Node 24 / Electron 45) is used instead of a native SQLite addon. Verified in
+this environment: the Electron main process opens an in-memory database and executes SQL successfully,
+and Node 26 runs the same API for Vitest. Consequences: no `node-gyp`, no ABI rebuild, and the space in
+the project path is no longer a problem. All SQLite access remains behind `src/main/db/DatabasePort`,
+so a different driver could be swapped in without touching services.
 
-1. Node's built-in `node:sqlite` in the main process (no native build, different API — requires a
-   thin adapter behind the same `DatabasePort` interface).
-2. Run the database in a bundled utility process with a Node-ABI build.
-
-The architecture hides all SQLite access behind `src/main/db/`, so either fallback is a
-single-directory change. This is pre-decided and does not require spec re-approval.
+Fallback if a future Electron version ever removes the module: pin `better-sqlite3` and build in a
+space-free path, or run the database in a utility process. Neither is expected.
 
 ## Verification the environment can execute later
 

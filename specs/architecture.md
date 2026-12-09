@@ -32,7 +32,7 @@
 │  │  Zod validation        │        │  NO Node, NO fs, NO db       │  │
 │  │  services (business)   │        └──────────────────────────────┘  │
 │  │  repositories (SQL)    │                     ▲                    │
-│  │  better-sqlite3  ──────┼──▶ pos.sqlite (WAL)  │ contextBridge      │
+│  │  node:sqlite  ────────┼──▶ pos.sqlite (WAL)  │ contextBridge      │
 │  │  images/  logs/        │        ┌────────────┴───────────────┐    │
 │  └────────────────────────┘        │ Preload (isolated)          │    │
 │                                    │ window.pos = frozen API     │    │
@@ -363,7 +363,7 @@ check; the matrix lives in `specs/review/traceability.md`.
 - `npm run dev` → electron-vite dev (main hot reload, renderer HMR).
 - `npm run build` → typecheck + bundle main/preload/renderer.
 - `npm run dist` → electron-builder: `dmg` (macOS arm64/x64), `nsis` (Windows x64).
-- `asar: true`; native `better-sqlite3` unpacked (`asarUnpack`).
+- `asar: true`; no native addons are bundled (SQLite is built into Electron's Node runtime).
 - `postinstall: electron-builder install-app-deps` rebuilds the native module for Electron's ABI.
 - No auto-update, no code signing in v1 (signing noted as OQ-11 for Windows distribution).
 
