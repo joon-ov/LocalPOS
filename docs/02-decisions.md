@@ -1,0 +1,141 @@
+# 02 — Architecture Decision Records
+
+Short, durable records of decisions that shape the system. Each is binding once the spec is
+approved; changing one requires a spec change and a new ADR entry.
+
+---
+
+## ADR-001 — Desktop app on Electron + React + TypeScript
+
+**Status:** Proposed (pending Phase 3 approval)
+**Context:** The brief requires a GUI-based desktop POS, offline, single workstation.
+**Decision:** Electron 45 shell, React 19 renderer, TypeScript 7 everywhere, built with electron-vite.
+**Consequences:** One codebase; Playwright can drive the real app; larger installer than Tauri; the
+project must actively refuse hardware APIs (constitution enforces this).
+
+---
+
+## ADR-002 — SQLite in the main process, accessed only through services
+
+**Status:** Proposed
+**Context:** Data must be local, transactional, and safe against a reloading/closing window.
+**Decision:** `better-sqlite3` opens the database in the Electron **main** process. The renderer
+holds no database handle. All reads/writes go through `src/main/services/*` invoked over typed IPC.
+**Consequences:** A single writer, simple transactions, no cross-process locking issues. Every new
+query lives in main and is reviewed for integrity. The renderer stays sandboxed.
+
+---
+
+## ADR-003 — Money is integer centavos
+
+**Status:** Proposed
+**Context:** Floating point produces totals that fail to reconcile (e.g. 0.1 + 0.2).
+**Decision:** Every monetary value in the database, IPC layer and calculations is an integer number
+of **centavos** (1 PHP = 100). Formatting to `₱1,234.50` happens only at the UI boundary.
+**Consequences:** Exact arithmetic (integer + round-half-up on percentage math). All DTO fields are
+suffixed `_centavos`. A single `shared/money.ts` module owns format/parse/round.
+
+---
+
+## ADR-004 — Single payment per sale; payment is recorded, never processed
+
+**Status:** Proposed
+**Context:** Digital receipt must show a payment method and status; no gateway is permitted.
+**Decision:** A sale has exactly one payment method (`CASH | GCASH | MAYA | CARD`). Cash records an
+amount tendered and change due; e-wallet/card accept an optional reference number. Nothing is
+transmitted anywhere. `payment_status` is `PAID` or `VOIDED` in v1.
+**Consequences:** No split tender in v1 (deferred, OQ-03). No "unpaid/credit" sales in v1 (OQ-04).
+
+---
+
+## ADR-005 — Receipts are digital-only, rendered from stored snapshots
+
+**Status:** Proposed
+**Context:** Printers are forbidden and receipts must remain historically accurate.
+**Decision:** On sale completion, each line stores a snapshot of product name, SKU and unit price.
+The receipt view renders from the sale record, not from current product data. Optional "Save as
+PDF/PNG" uses the app's own document export — it never invokes a printer driver.
+**Consequences:** Renaming or repricing a product never alters past receipts. No print subsystem.
+
+---
+
+## ADR-006 — Inventory changes are an append-only ledger
+
+**Status:** Proposed
+**Context:** "Stock is 4" is unexplainable; "why is stock 4" must be answerable.
+**Decision:** `inventory_movements` records every change with `quantity_delta`, before/after balances,
+type, actor and reference. `products.stock_qty` is a materialized running balance updated in the
+same transaction as the movement insert.
+**Consequences:** Full auditability, restock-on-void is a ledger entry, and a reconciliation test can
+assert `sum(deltas) == stock_qty` for every product.
+
+---
+
+## ADR-007 — Cart and sale math have one canonical implementation
+
+**Status:** Proposed
+**Context:** The cart panel, receipt preview and stored sale must agree to the centavo.
+**Decision:** `shared/pricing.ts` computes line totals, subtotal, discount, tax and grand total from
+the cart lines + settings. The renderer uses it for live display; the main process re-runs it before
+persisting and rejects mismatches. Threshold rounding is half-up at the tax line only.
+**Consequences:** No duplicated pricing logic; a tampered renderer cannot write different totals.
+
+---
+
+## ADR-008 — Authentication is local; sessions are in-memory; passwords use scrypt
+
+**Status:** Proposed
+**Context:** No network, no identity provider. Cashiers share one workstation.
+**Decision:** Users authenticate with username + password. Passwords are hashed with
+`crypto.scrypt` (N=16384, r=8, p=1, 16-byte salt, 64-byte key) stored as `scrypt$N$r$p$salt$hash`.
+The active session lives in main-process memory only (never persisted, never in `localStorage`).
+Failed attempts and lockouts are recorded. An idle lock returns the app to the login screen while
+keeping the window open.
+**Consequences:** Restarting the app always requires login. No "remember me". Password reset is an
+Admin action that sets a temporary password requiring change at next login.
+
+---
+
+## ADR-009 — Context isolation, no Node in the renderer
+
+**Status:** Proposed
+**Context:** The renderer shows product data and images from disk; it must not be able to read
+arbitrary files or execute OS commands.
+**Decision:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`,
+`webSecurity: true`. The preload exposes a single frozen `window.pos` object with
+channel-per-operation methods validated in main. External navigation and new windows are denied.
+**Consequences:** All privileged work is explicit and auditable in main. A compromised renderer is
+limited to the typed API surface.
+
+---
+
+## ADR-010 — Images are imported, copied, and referenced by relative path
+
+**Status:** Proposed
+**Context:** Product photos must survive app updates and remain offline.
+**Decision:** On product create/edit, the user picks an image through an Electron dialog. Main copies
+it into `userData/images/products/<uuid>.<ext>`, validates type/size, generates a thumbnail, and
+stores the relative path. No remote URLs are fetched.
+**Consequences:** Portable backups (database + images folder). Missing files fall back to a branded
+placeholder, never a broken image icon.
+
+---
+
+## ADR-011 — Migrations are forward-only and versioned
+
+**Status:** Proposed
+**Context:** Schema will evolve during the build and after release.
+**Decision:** `database/migrations/NNN_name.sql` applied in order inside a transaction, tracked in
+`schema_migrations`. On startup the app migrates, then checks a minimum supported schema version.
+Downgrades are not supported; backup-and-restore is the rollback strategy.
+**Consequences:** Deterministic upgrades. Tests run all migrations into a fresh in-memory database.
+
+---
+
+## ADR-012 — No auto-update, no telemetry, no network in v1
+
+**Status:** Proposed
+**Context:** Offline requirement and a store's preference for control.
+**Decision:** The app makes zero network requests. No crash reporting or analytics. Updates are
+installed manually by the operator. CSP forbids remote origins.
+**Consequences:** Simpler security review; the operator is responsible for installing new versions.
