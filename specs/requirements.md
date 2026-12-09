@@ -247,7 +247,7 @@ defaults, impact and the milestone that would be blocked, is in
 [`specs/review/phase-3-review.md §5`](review/phase-3-review.md). Summary of the ones that most affect
 behavior:
 
-- **OQ-01** Reference image for the Sales layout is missing from the repository.
+- **OQ-01** Reference image for the Sales layout is missing — **placeholders will be used for now** (2026-12-09); the real image can be added later for visual reconciliation only.
 - **OQ-02** Tax model: exclusive 12% VAT (proposed) vs inclusive.
 - **OQ-03** Split payments — proposed out of scope for v1.
 - **OQ-04** Unpaid/credit sales — proposed out of scope for v1.

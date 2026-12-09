@@ -111,7 +111,7 @@ count, or terminal handshake exists anywhere.
 
 | ID | Gap | Severity | Recommendation |
 |---|---|---|---|
-| G-01 | The **reference image** for the Sales interface is not in the repository or conversation | Medium | Attach it to `docs/reference/` before M4 UI sign-off. The written layout already satisfies every listed element; the image is needed to verify proportions/spacing only. |
+| G-01 | The **reference image** for the Sales interface is not in the repository or conversation | Medium | **Resolved for now:** use placeholders (owner decision 2026-12-09). The written layout already satisfies every listed element; if a reference image is supplied later, reconcile spacing/proportions only (structure locked). |
 | G-02 | The **audit log is written but has no viewer screen** | Low | Accept for v1 (forensics via SQLite/support). Add a read-only Audit screen in a later version if desired. |
 | G-03 | No **bulk product import** (CSV) | Low | Out of scope; catalog entry is manual in v1. |
 | G-04 | No **end-of-shift cash count / Z-report** | Medium | Not requested explicitly. Reports cover sales totals; a cash-drawer count is a hardware-adjacent workflow and is excluded. Confirm this is acceptable (D-07). |
@@ -129,7 +129,7 @@ ones you want to change.
 
 | ID | Decision | Proposed default | Blocks | Impact if changed |
 |---|---|---|---|---|
-| D-01 | Reference image for the Sales layout | Proceed from the written three-column spec; supply the image before M4 sign-off | M4 UI polish | Cosmetic only; structure stays |
+| D-01 | Reference image for the Sales layout | **Placeholders for now** (owner decision 2026-12-09). Proceed from the written three-column spec; reconcile when/if image is supplied | M4 UI polish | Cosmetic only; structure stays |
 | D-02 | Tax model | 12% VAT, **exclusive**, configurable 0–50%, toggle for inclusive | M4 | Pricing math and receipt labels |
 | D-03 | Split payments | Out of scope in v1 | M5 | New payment data model + UI |
 | D-04 | Discount approval above the cashier cap | Hard block; no manager-override PIN | M4 | Adds an override flow and audit |

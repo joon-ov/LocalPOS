@@ -47,6 +47,8 @@ Semantic rules: status is **never conveyed by color alone** — every badge pair
 
 - Family: **Inter** (variable, bundled locally in `assets/fonts`; falls back to
   `-apple-system, "Segoe UI", Roboto, sans-serif`). No remote font requests.
+- Product image placeholder: local `assets/images/product-placeholder.svg` (teal-tinted neutral
+  silhouette), used when a product has no image or the file is missing. No remote placeholders.
 - Numerals: tabular (`font-variant-numeric: tabular-nums`) for prices, quantities and totals.
 
 | Style | Size / line height | Weight | Usage |

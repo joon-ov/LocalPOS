@@ -7,18 +7,25 @@ store logo, sample receipts).
 
 | File | What it is | Status |
 |---|---|---|
-| *(none yet)* | The brief refers to "my provided reference image" for the three-column Sales layout. That image was **not attached to the conversation** and is not present in the project directory. | ⚠️ Missing |
+| *(none yet)* | The brief refers to "my provided reference image" for the three-column Sales layout. That image was **not attached to the conversation** and is not present in the project directory. | ⚠️ Missing — **using placeholders for now** (owner decision, 2026-12-09) |
 
-## How the layout is currently specified
+## Placeholder policy (active)
 
-Because the image is unavailable, `specs/ui-design.md` specifies the Sales screen from the **written
-description** in the brief, which is explicit about all three columns and the payment section. The
-result is a faithful three-column teal/white layout, but exact spacing and card proportions cannot be
-verified against the image.
+Until the reference image is supplied:
 
-**Action for the reviewer (OQ-01):** attach or drop the reference image into this folder before the
-UI implementation milestone. The layout spec will then be reconciled against it; the three-column
-structure itself will not change.
+- **Sales layout reference:** no screenshot. The implementation will follow the written three-column
+  specification in `specs/ui-design.md §6` (locked). Spacing/proportions will use the token defaults
+  in that spec and can be reconciled when the image is provided.
+- **Product images:** use a local branded placeholder asset (`assets/images/product-placeholder.*`,
+  created at M0/M2) showing a neutral product silhouette on a teal-tinted background. Missing or
+  unreadable product images also fall back to this same placeholder.
+- **Store logo:** no default logo file is bundled as a real brand mark. The UI/receipt renders a
+  typographic store-name header when no logo is configured (per `ui-design.md §6.5` / feature 07).
+- **Demo/training images:** if demo seed data is loaded, it uses the same local placeholder (no
+  remote images, no stock-photo downloads).
+
+When the real reference image is provided, drop it here and the layout will be reconciled against it
+without changing the three-column structure or the payment-below-cart rule.
 
 ## Rules for this folder
 
