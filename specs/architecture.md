@@ -1,6 +1,6 @@
 # Architecture — POS System
 
-**Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Version:** 1.1 · **Status:** Approved (M0–M2 implemented)
 **Implements:** `requirements.md` · **Governed by:** `constitution.md`
 
 ---
@@ -134,13 +134,13 @@ additionally role-checked.
 | `categories.create` | name | category | Manager+ |
 | `categories.update` | id, name | category | Manager+ |
 | `categories.setActive` | id, active | category | Manager+ |
-| `products.list` | `{ query?, categoryId?, active?, lowStockOnly? }` | product cards | any |
+| `products.list` | `{ query?, categoryId?, active?, includeArchived?, lowStockOnly? }` | product cards | any |
 | `products.get` | id | product detail | any |
 | `products.create` | product input | product | Manager+ |
 | `products.update` | id, product input | product | Manager+ |
 | `products.setActive` | id, active | product | Manager+ |
 | `products.delete` | id | `{ ok }` | Admin (unreferenced only) |
-| `images.pickAndImport` | `{ productId? }` | `{ path, thumbPath }` | Manager+ |
+| `images.pickAndImport` | `{ productId? }` | `{ cancelled: false, imagePath, thumbPath } \| { cancelled: true }` | Manager+ |
 | `inventory.list` | `{ query?, filter? }` | stock rows | Manager+ |
 | `inventory.movements` | `{ productId?, type?, from?, to?, limit, offset }` | movements | Manager+ |
 | `inventory.adjust` | productId, type, quantity, reason | movement + new stock | Manager+ |
@@ -318,15 +318,17 @@ and invalidated on update.
 | Path | Contents |
 |---|---|
 | `{userData}/pos.sqlite` (+ `-wal`, `-shm`) | Database |
-| `{userData}/images/products/<uuid>.<ext>` | Imported product images |
-| `{userData}/images/products/thumbs/<uuid>.webp` | Thumbnails |
+| `{userData}/images/products/<uuid>.webp` | Imported product images (re-encoded WebP, longest side ≤ 2000 px) |
+| `{userData}/images/products/thumbs/<uuid>.webp` | Thumbnails (300×300 cover-cropped WebP) |
 | `{userData}/images/branding/logo.<ext>` | Store logo |
 | `{userData}/logs/app.log` | Rotating log (7 days) |
 | `{userData}/backups/…` | Operator-created backup folders |
 | `{userData}/exports/…` | CSV / PDF / PNG exports |
 
-Image validation: `png|jpg|jpeg|webp`, ≤ 5 MB, dimensions ≤ 6000 px, decoded and re-encoded
-(prevents polyglot files), thumbnail 300×300 cover-cropped.
+Image validation: `png|jpg|jpeg|webp`, ≤ 5 MB, dimensions ≤ 6000 px, decoded and re-encoded to WebP
+(prevents polyglot files), longest stored side ≤ 2000 px, thumbnail 300×300 cover-cropped. The
+database stores only the relative paths; the renderer loads them through the privileged
+`pos-image://product|thumb/<file>.webp` scheme, never a filesystem path or remote URL.
 
 ## 12. Receipt rendering
 
@@ -358,6 +360,11 @@ Image validation: `png|jpg|jpeg|webp`, ≤ 5 MB, dimensions ≤ 6000 px, decoded
 Every acceptance criterion in a feature spec must map to at least one test or a documented manual
 check; the matrix lives in `specs/review/traceability.md`.
 
+Test-only environment overrides (read in main only, never exposed to the renderer; production
+behavior is unchanged): `POS_DB_PATH` selects the database file, `POS_IDLE_LOCK_MINUTES` shortens the
+idle timer, `POS_USER_DATA` relocates `userData` for E2E isolation, and `POS_E2E_IMAGE_PATH`
+substitutes a fixture for the native image dialog.
+
 ## 15. Build and packaging
 
 - `npm run dev` → electron-vite dev (main hot reload, renderer HMR).
@@ -371,3 +378,10 @@ check; the matrix lives in `specs/review/traceability.md`.
 
 Multi-terminal sync, server mode, refunds, split tender, credit sales, barcode input from a keyboard
 wedge, thermal printing, cloud backup. None may be added without a constitution amendment.
+
+## 17. Change log
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 2026-12-09 | Initial specification |
+| 1.1 | 2026-12-10 | M2 implementation sync: `images.pickAndImport` result shape; `products.list` `includeArchived`; images re-encoded to WebP with stored longest side ≤ 2000 px and served via `pos-image://`; test-only environment overrides documented |

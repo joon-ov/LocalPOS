@@ -57,4 +57,29 @@ export const api = {
   lock: () => call(() => window.pos.lock()),
   onSessionEvent: (handler: Parameters<typeof window.pos.onSessionEvent>[0]) =>
     window.pos.onSessionEvent(handler),
+
+  categoriesList: (input: Parameters<typeof window.pos.categoriesList>[0]) =>
+    call(() => window.pos.categoriesList(input)),
+  categoriesCreate: (input: Parameters<typeof window.pos.categoriesCreate>[0]) =>
+    call(() => window.pos.categoriesCreate(input)),
+  categoriesUpdate: (input: Parameters<typeof window.pos.categoriesUpdate>[0]) =>
+    call(() => window.pos.categoriesUpdate(input)),
+  categoriesSetActive: (input: Parameters<typeof window.pos.categoriesSetActive>[0]) =>
+    call(() => window.pos.categoriesSetActive(input)),
+
+  productsList: (input: Parameters<typeof window.pos.productsList>[0]) =>
+    call(() => window.pos.productsList(input)),
+  productsGet: (input: Parameters<typeof window.pos.productsGet>[0]) =>
+    call(() => window.pos.productsGet(input)),
+  productsCreate: (input: Parameters<typeof window.pos.productsCreate>[0]) =>
+    call(() => window.pos.productsCreate(input)),
+  productsUpdate: (input: Parameters<typeof window.pos.productsUpdate>[0]) =>
+    call(() => window.pos.productsUpdate(input)),
+  productsSetActive: (input: Parameters<typeof window.pos.productsSetActive>[0]) =>
+    call(() => window.pos.productsSetActive(input)),
+  productsDelete: (input: Parameters<typeof window.pos.productsDelete>[0]) =>
+    call(() => window.pos.productsDelete(input)),
+
+  pickAndImportImage: (input?: Parameters<typeof window.pos.pickAndImportImage>[0]) =>
+    call(() => window.pos.pickAndImportImage(input)),
 }

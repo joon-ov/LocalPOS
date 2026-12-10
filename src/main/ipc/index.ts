@@ -5,13 +5,16 @@ import { changePasswordInputSchema, loginInputSchema, setupInputSchema } from '.
 import type { ChangePasswordInput, LoginInput, SetupInput } from '../../shared/schemas'
 import type { AppInfo, OkResult, OnboardingStatus, Session } from '../../shared/types'
 import type { IpcContext } from './context'
+import { registerCatalogIpc } from './catalog'
 import { registerHandler } from './guard'
 
 /**
- * Channels implemented through M1. Later milestones add their own domain files
- * next to this router.
+ * Router for the implemented channels. Later milestones add their own domain
+ * files next to this one.
  */
 export function registerIpc(context: IpcContext): void {
+  registerCatalogIpc(context)
+
   registerHandler<void, AppInfo>(
     'app.info',
     context,

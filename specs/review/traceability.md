@@ -48,8 +48,18 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-AUTH-11 | No username enumeration | `auth.test.ts` unknown-user vs bad-password generic errors | I | Pass |
 | AC-AUTH-12 | No hash/salt/password leaves main | `auth.test.ts` DTO-leak test; `ipc.test.ts` “never logs a submitted password…” | I | Pass |
 | AC-AUTH-13 | Auth events audited | `auth.test.ts` setup/login/failure/lock/password audit rows; `ipc.test.ts` logout audit | I | Pass |
-| AC-PROD-02/03 | SKU uniqueness, centavo money | `products.duplicate-sku`, `products.price-is-centavos` | I | Spec |
-| AC-PROD-06 | Archive hides from POS, keeps history | `products.archived-not-sellable` | I/E | Spec |
+| AC-PROD-01 | Create a product with all fields; appears in the list (Sales grid deferred to M4) | `catalog.test.ts` “creates a tracked product with one INITIAL movement…”; `products.spec.ts` lifecycle | I/E | Pass |
+| AC-PROD-02 | Duplicate SKUs differing only by case are rejected | `catalog.test.ts` “rejects a duplicate SKU that differs only by case” | I | Pass |
+| AC-PROD-03 | Money stored/returned as centavos, displayed ₱#,##0.00 | `catalog.test.ts` create/update; `products.test.ts` money guards; `products.spec.ts` price display | U/I/E | Pass |
+| AC-PROD-04 | Initial stock 20 → `stock_qty` 20 + one `INITIAL` movement | `catalog.test.ts` “creates a tracked product with one INITIAL movement…” | I | Pass |
+| AC-PROD-05 | Imported image copied, thumbnailed, rendered; missing file shows placeholder | `products.spec.ts` image preview + deleted-file placeholder; `catalog.test.ts` image existence/cleanup | U/I/E | Pass |
+| AC-PROD-06 | Archived products leave the active list but stay archived (Sales grid deferred to M4) | `catalog.test.ts` filter/archive/restore tests; `products.spec.ts` archive/restore | I/E | Pass |
+| AC-PROD-07 | Price edits do not touch stock, movements or history | `catalog.test.ts` “updates price without touching stock, movements or history” | I | Pass |
+| AC-PROD-08 | Delete only for Admin, archived, unreferenced; otherwise `CONFLICT` | `catalog.test.ts` “blocks hard delete while referenced and allows it…” | I | Pass |
+| AC-PROD-09 | Category names unique case-insensitively; in-use/system archive blocked | `catalog.test.ts` category create/rename/archive tests | I | Pass |
+| AC-PROD-10 | Cashiers cannot reach Products or manage the catalog | `catalog.test.ts` Cashier denials; `products.spec.ts` nav + deep link | I/E | Pass |
+| AC-PROD-11 | Create/edit/archive actions produce audit entries | `catalog.test.ts` “audits create/update/archive with before/after values…” | I | Pass |
+| AC-PROD-12 | Image display/import makes no network request | `products.spec.ts` `pos-image://` rendering; CSP + static scan | E/M | Pass |
 | AC-INV-07 | Ledger equals balance after any sequence | `inventory.ledger-equals-balance` | I | Spec |
 | AC-INV-04 | No negative stock from adjustments | `inventory.reject-remove-below-zero` | I | Spec |
 | AC-SALES-01/02 | Locked three columns, payment below cart, receipt always visible | `ui.sales-three-column-layout` | E | Spec |
@@ -123,7 +133,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 |---|---|---|---|---|
 | M0 | 0 | 0 | 0 | Scaffold only — **complete**; see `specs/review/m0-report.md` |
 | M1 | 13 | 13 | 0 | **Complete** (2026-12-10) — see `specs/review/m1-report.md` |
-| M2 | 12 | — | — | |
+| M2 | 12 | 12 | 0 | **Complete** (2026-12-10) — see `specs/review/m2-report.md`; Sales-grid clauses of AC-PROD-01/06 deferred to M4 |
 | M3 | 13 | — | — | |
 | M4 | 22 | — | — | |
 | M5 | 23 (payments + receipt) | — | — | |

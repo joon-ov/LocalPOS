@@ -1,14 +1,31 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   AppInfo,
+  Category,
+  ImagePickResult,
   OkResult,
   OnboardingStatus,
   PosApi,
+  Product,
   Result,
   Session,
   SessionEvent,
 } from '../shared/types'
-import type { ChangePasswordInput, LoginInput, SetupInput } from '../shared/schemas'
+import type {
+  CategoriesListInput,
+  CategoryCreateInput,
+  CategorySetActiveInput,
+  CategoryUpdateInput,
+  ChangePasswordInput,
+  ImagePickInput,
+  LoginInput,
+  ProductCreateInput,
+  ProductIdInput,
+  ProductSetActiveInput,
+  ProductUpdateInput,
+  ProductsListInput,
+  SetupInput,
+} from '../shared/schemas'
 
 /**
  * The only bridge to the main process (architecture §2).
@@ -34,6 +51,28 @@ const api: PosApi = {
       ipcRenderer.removeListener('session.event', listener)
     }
   },
+  categoriesList: (input: CategoriesListInput): Promise<Result<Category[]>> =>
+    ipcRenderer.invoke('categories.list', input),
+  categoriesCreate: (input: CategoryCreateInput): Promise<Result<Category>> =>
+    ipcRenderer.invoke('categories.create', input),
+  categoriesUpdate: (input: CategoryUpdateInput): Promise<Result<Category>> =>
+    ipcRenderer.invoke('categories.update', input),
+  categoriesSetActive: (input: CategorySetActiveInput): Promise<Result<Category>> =>
+    ipcRenderer.invoke('categories.setActive', input),
+  productsList: (input: ProductsListInput): Promise<Result<Product[]>> =>
+    ipcRenderer.invoke('products.list', input),
+  productsGet: (input: ProductIdInput): Promise<Result<Product>> =>
+    ipcRenderer.invoke('products.get', input),
+  productsCreate: (input: ProductCreateInput): Promise<Result<Product>> =>
+    ipcRenderer.invoke('products.create', input),
+  productsUpdate: (input: ProductUpdateInput): Promise<Result<Product>> =>
+    ipcRenderer.invoke('products.update', input),
+  productsSetActive: (input: ProductSetActiveInput): Promise<Result<Product>> =>
+    ipcRenderer.invoke('products.setActive', input),
+  productsDelete: (input: ProductIdInput): Promise<Result<OkResult>> =>
+    ipcRenderer.invoke('products.delete', input),
+  pickAndImportImage: (input?: ImagePickInput): Promise<Result<ImagePickResult>> =>
+    ipcRenderer.invoke('images.pickAndImport', input),
 }
 
 contextBridge.exposeInMainWorld('pos', Object.freeze(api))

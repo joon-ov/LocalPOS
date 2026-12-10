@@ -11,10 +11,10 @@ import { SCREEN_TITLES, visibleNavItems } from './navigation'
 import { Badge } from '../components/ui/Badge'
 import { LockIcon, LogoutIcon } from '../components/ui/icons'
 import { DashboardScreen } from '../screens/DashboardScreen'
+import { ProductsScreen } from '../screens/ProductsScreen'
 import {
   HistoryScreen,
   InventoryScreen,
-  ProductsScreen,
   ReportsScreen,
   SalesScreen,
   SettingsScreen,

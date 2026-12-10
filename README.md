@@ -4,12 +4,13 @@ An offline, single-station, desktop Point-of-Sale application for retail use. Sa
 inventory, payments recording, digital receipts, history, reporting, authentication and user
 management — all through the graphical interface, with **no hardware integration of any kind**.
 
-> **Status: Phase 1–3 complete (specification). M0 (scaffold) and M1 (authentication, onboarding,
-> app shell) implemented and verified.**
-> Next milestone: M2 — product and category management.
+> **Status: Phase 1–3 complete (specification). M0 (scaffold), M1 (authentication, onboarding,
+> app shell) and M2 (product and category management) implemented and verified.**
+> Next milestone: M3 — inventory management.
 > See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md),
-> [`specs/review/m0-report.md`](specs/review/m0-report.md) and
-> [`specs/review/m1-report.md`](specs/review/m1-report.md).
+> [`specs/review/m0-report.md`](specs/review/m0-report.md),
+> [`specs/review/m1-report.md`](specs/review/m1-report.md) and
+> [`specs/review/m2-report.md`](specs/review/m2-report.md).
 
 ---
 

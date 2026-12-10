@@ -1,7 +1,10 @@
 import type { AuthService } from '../services/auth.service'
 import type { AuditService } from '../services/audit.service'
+import type { CategoryService } from '../services/category.service'
 import type { DatabasePort } from '../db/port'
+import type { ImageService } from '../services/image.service'
 import type { Logger } from '../logger'
+import type { ProductService } from '../services/product.service'
 import type { SessionService } from '../services/session.service'
 import type { SettingsService } from '../services/settings.service'
 
@@ -12,6 +15,9 @@ export interface IpcContext {
   sessions: SessionService
   auth: AuthService
   audit: AuditService
+  categories: CategoryService
+  products: ProductService
+  images: ImageService
   logger: Logger
   /** Exact URL prefixes accepted as the renderer frame (dev server or file://). */
   trustedOrigins: string[]

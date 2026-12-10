@@ -88,6 +88,8 @@ restarted app always requires login.
 
 ### M2 — Product and category management
 
+**Status:** Complete (2026-12-10) — evidence in `specs/review/m2-report.md`.
+
 **Specs:** `features/04-product-management.md`
 **Deliverables**
 - Category CRUD/archive, product CRUD/archive, search/filter, active/archived views.

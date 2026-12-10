@@ -1,6 +1,6 @@
 # Feature 04 — Product Management
 
-**Module:** R-04 · **Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Module:** R-04 · **Version:** 1.1 · **Status:** Approved (M2 implemented)
 **Depends on:** categories, image handling · **Used by:** Sales, Inventory, Reports
 **Related:** `ui-design.md §7.4`, `database-design.md §3`
 
@@ -44,7 +44,7 @@ data, price history, barcode fields (SKU is not a barcode integration).
 | FR-PROD-06 | `track_inventory` defaults to true. When true, stock is managed in Inventory; when false, the product is never stock-checked and produces no movements. |
 | FR-PROD-07 | On creation of a tracked product with an initial stock > 0, write an `INITIAL` movement and set the stock balance in the same transaction. |
 | FR-PROD-08 | Low-stock threshold defaults to `pos.lowStockThresholdDefault` (5) and must be ≥ 0. |
-| FR-PROD-09 | Image import: only png/jpg/jpeg/webp ≤ 5 MB and ≤ 6000 px per side; the file is decoded, re-encoded, given a random name, copied into `userData/images/products`, and a 300×300 thumbnail is generated. A missing file falls back to a branded placeholder. |
+| FR-PROD-09 | Image import: only png/jpg/jpeg/webp ≤ 5 MB and ≤ 6000 px per side; the file is decoded, re-encoded to WebP (longest stored side ≤ 2000 px), given a random name, copied into `userData/images/products`, and a 300×300 cover-cropped WebP thumbnail is generated. A missing file falls back to a branded placeholder. |
 | FR-PROD-10 | Archiving sets `is_active = 0`; the product disappears from the Sales grid but remains in history, reports and archives. Restore reverses it. |
 | FR-PROD-11 | Hard delete is allowed only when the product has no sale items and no inventory movements; otherwise the API returns `CONFLICT` and suggests archiving. |
 | FR-PROD-12 | Categories: create, rename, archive; names unique case-insensitively; a category with active products cannot be archived until those products are moved or archived. `Uncategorized` cannot be archived. |
@@ -172,3 +172,4 @@ purchase orders, price history, barcode/QR generation or scanning, stock reserva
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
+| 1.1 | 2026-12-10 | M2 implementation sync: stored images are WebP with longest side ≤ 2000 px and a 300×300 WebP thumbnail; loaded through the app-private scheme |

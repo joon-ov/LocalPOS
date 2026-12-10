@@ -1,6 +1,6 @@
-import { app, BrowserWindow, dialog, Menu, session } from 'electron'
+import { app, BrowserWindow, dialog, Menu, protocol, session } from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { openDatabase } from './db/connection'
@@ -14,6 +14,10 @@ import { SettingsService } from './services/settings.service'
 import { AuditService } from './services/audit.service'
 import { SessionService } from './services/session.service'
 import { AuthService } from './services/auth.service'
+import { CategoryService } from './services/category.service'
+import { ProductService } from './services/product.service'
+import { ImageService } from './services/image.service'
+import { ChromiumImageTranscoder } from './services/image.transcoder'
 import { APP_NAME, DB_FILE_NAME } from '../shared/constants'
 import type { SessionEvent } from '../shared/types'
 
@@ -21,12 +25,32 @@ const isDev = !app.isPackaged
 const rendererDevUrl = process.env.ELECTRON_RENDERER_URL
 const rendererIndex = join(__dirname, '../renderer/index.html')
 
+/**
+ * Privileged scheme used to show imported product images without exposing the
+ * filesystem to the renderer (ADR-010, architecture §11). Must be registered
+ * before `app.whenReady`.
+ */
+const IMAGE_SCHEME = 'pos-image'
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: IMAGE_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true },
+  },
+])
+
 let mainWindow: BrowserWindow | null = null
 let database: DatabasePort | null = null
 let sessions: SessionService | null = null
+let transcoder: ChromiumImageTranscoder | null = null
 let logger: Logger = createLogger(null, { console: isDev })
 
 app.setName(APP_NAME)
+
+/** Test-only: isolate userData (images, logs) during end-to-end runs. */
+const userDataOverride = process.env.POS_USER_DATA
+if (userDataOverride && userDataOverride.trim() !== '') {
+  app.setPath('userData', userDataOverride)
+}
 
 function resolveDbPath(): string {
   const override = process.env.POS_DB_PATH
@@ -230,6 +254,33 @@ if (!gotLock) {
     const audit = new AuditService(opened.db)
     sessions = new SessionService(opened.settings, (event) => broadcastSessionEvent(event))
     const auth = new AuthService(opened.db, opened.settings, audit, sessions)
+    transcoder = new ChromiumImageTranscoder()
+    const userData = app.getPath('userData')
+    const images = new ImageService(userData, transcoder)
+    const categories = new CategoryService(opened.db, audit)
+    const products = new ProductService(opened.db, opened.settings, audit, images)
+
+    protocol.handle(IMAGE_SCHEME, (request) => {
+      let url: URL
+      try {
+        url = new URL(request.url)
+      } catch {
+        return new Response('Not found', { status: 404 })
+      }
+      const name = decodeURIComponent(url.pathname.replace(/^\//, ''))
+      const file = images.resolveForProtocol(url.hostname, name)
+      if (!file) return new Response('Not found', { status: 404 })
+      try {
+        return new Response(readFileSync(file), {
+          headers: {
+            'Content-Type': 'image/webp',
+            'Cache-Control': 'no-store',
+          },
+        })
+      } catch {
+        return new Response('Not found', { status: 404 })
+      }
+    })
 
     const context: IpcContext = {
       db: opened.db,
@@ -237,6 +288,9 @@ if (!gotLock) {
       sessions,
       auth,
       audit,
+      categories,
+      products,
+      images,
       logger,
       trustedOrigins: trustedOrigins(),
       appVersion: app.getVersion(),
@@ -267,6 +321,8 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   sessions?.stopIdleTimer()
+  transcoder?.dispose()
+  transcoder = null
   try {
     database?.close()
   } catch {

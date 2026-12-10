@@ -3,7 +3,7 @@ import type { ElectronApplication, Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { hashPassword } from '../../src/main/services/password'
 
@@ -26,10 +26,13 @@ export async function launchApp(
   delete env.ELECTRON_RENDERER_URL
   const app = await electron.launch({
     args: ['.'],
-    env: { ...env, POS_DB_PATH: dbPath, NODE_ENV: 'production', ...extraEnv } as Record<
-      string,
-      string
-    >,
+    env: {
+      ...env,
+      POS_DB_PATH: dbPath,
+      POS_USER_DATA: join(dirname(dbPath), 'user-data'),
+      NODE_ENV: 'production',
+      ...extraEnv,
+    } as Record<string, string>,
   })
   const window = await app.firstWindow()
   return { app, window }

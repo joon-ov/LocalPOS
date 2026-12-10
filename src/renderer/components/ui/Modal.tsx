@@ -1,0 +1,110 @@
+import { useEffect, useId, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { cn } from '../../lib/cn'
+import { CloseIcon } from './icons'
+
+export interface ModalProps {
+  open: boolean
+  title: string
+  description?: string
+  onClose: () => void
+  children: ReactNode
+  footer?: ReactNode
+  /** Tailwind max-width class; defaults to a comfortable form width. */
+  widthClassName?: string
+  /** Set false for flows that must be confirmed before closing. */
+  dismissable?: boolean
+}
+
+/**
+ * Accessible dialog primitive (ui-design §7). Renders into a portal, closes on
+ * Escape or backdrop click, and moves focus to the first control on open.
+ */
+export function Modal({
+  open,
+  title,
+  description,
+  onClose,
+  children,
+  footer,
+  widthClassName = 'max-w-2xl',
+  dismissable = true,
+}: ModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && dismissable) {
+        event.stopPropagation()
+        onClose()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+
+    const focusTarget = panelRef.current?.querySelector<HTMLElement>(
+      'input:not([type="hidden"]), select, textarea, button, [tabindex]:not([tabindex="-1"])',
+    )
+    focusTarget?.focus()
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open, dismissable, onClose])
+
+  if (!open) return null
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-brand-950/40 p-4 sm:items-center"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && dismissable) onClose()
+      }}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={cn(
+          'relative my-auto flex max-h-[calc(100vh-2rem)] w-full flex-col rounded-xl bg-surface shadow-pop',
+          widthClassName,
+        )}
+      >
+        <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+          <div>
+            <h2 id={titleId} className="text-lg font-semibold text-brand-900">
+              {title}
+            </h2>
+            {description && <p className="mt-0.5 text-sm text-ink-600">{description}</p>}
+          </div>
+          {dismissable && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close dialog"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-canvas hover:text-ink-900"
+            >
+              <CloseIcon className="h-5 w-5" />
+            </button>
+          )}
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+
+        {footer && (
+          <footer className="flex items-center justify-end gap-3 border-t border-line px-6 py-4">
+            {footer}
+          </footer>
+        )}
+      </div>
+    </div>,
+    document.body,
+  )
+}

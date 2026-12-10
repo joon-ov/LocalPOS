@@ -1,7 +1,22 @@
 import type { Role } from './constants'
 import type { Permission } from './permissions'
-import type { ChangePasswordInput, LoginInput, SetupInput } from './schemas'
+import type {
+  CategoriesListInput,
+  CategoryCreateInput,
+  CategorySetActiveInput,
+  CategoryUpdateInput,
+  ChangePasswordInput,
+  ImagePickInput,
+  LoginInput,
+  ProductCreateInput,
+  ProductIdInput,
+  ProductSetActiveInput,
+  ProductUpdateInput,
+  ProductsListInput,
+  SetupInput,
+} from './schemas'
 import type { AppErrorPayload } from './errors'
+import type { StockState } from './products'
 
 /** Uniform IPC envelope (architecture §4.1). Nothing throws across the boundary. */
 export type Result<T> = { ok: true; data: T } | { ok: false; error: AppErrorPayload }
@@ -45,6 +60,64 @@ export interface OkResult {
   ok: true
 }
 
+// ------------------------------------------------------------
+// M2 — catalog DTOs (feature 04 §7)
+// ------------------------------------------------------------
+
+export interface Category {
+  id: string
+  name: string
+  sortOrder: number
+  isActive: boolean
+  /** All products in the category. */
+  productCount: number
+  /** Active products only; archive is blocked while this is above zero. */
+  activeProductCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** Full detail used by the Products screen and form (feature 04 §7). */
+export interface Product {
+  id: string
+  name: string
+  sku: string
+  categoryId: string
+  categoryName: string
+  priceCentavos: number
+  costCentavos: number
+  imagePath: string | null
+  thumbPath: string | null
+  trackInventory: boolean
+  stockQty: number
+  lowStockThreshold: number
+  isActive: boolean
+  stockState: StockState
+  createdAt: string
+  updatedAt: string
+}
+
+/** Compact projection for the Sales grid (feature 04 §7). */
+export interface ProductCard {
+  id: string
+  name: string
+  sku: string
+  priceCentavos: number
+  categoryName: string
+  imagePath: string | null
+  thumbPath: string | null
+  stockQty: number
+  tracked: boolean
+  stockState: StockState
+}
+
+export interface ImportedImage {
+  imagePath: string
+  thumbPath: string
+}
+
+export type ImagePickResult = { cancelled: true } | ({ cancelled: false } & ImportedImage)
+
 export interface PosApi {
   appInfo(): Promise<Result<AppInfo>>
   onboardingStatus(): Promise<Result<OnboardingStatus>>
@@ -56,4 +129,18 @@ export interface PosApi {
   lock(): Promise<Result<OkResult>>
   /** Subscribe to forced session endings. Returns an unsubscribe function. */
   onSessionEvent(handler: (event: SessionEvent) => void): () => void
+
+  categoriesList(input: CategoriesListInput): Promise<Result<Category[]>>
+  categoriesCreate(input: CategoryCreateInput): Promise<Result<Category>>
+  categoriesUpdate(input: CategoryUpdateInput): Promise<Result<Category>>
+  categoriesSetActive(input: CategorySetActiveInput): Promise<Result<Category>>
+
+  productsList(input: ProductsListInput): Promise<Result<Product[]>>
+  productsGet(input: ProductIdInput): Promise<Result<Product>>
+  productsCreate(input: ProductCreateInput): Promise<Result<Product>>
+  productsUpdate(input: ProductUpdateInput): Promise<Result<Product>>
+  productsSetActive(input: ProductSetActiveInput): Promise<Result<Product>>
+  productsDelete(input: ProductIdInput): Promise<Result<OkResult>>
+
+  pickAndImportImage(input?: ImagePickInput): Promise<Result<ImagePickResult>>
 }

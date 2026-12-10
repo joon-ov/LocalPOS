@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDatabase } from '../../src/main/db/connection'
 import type { DatabasePort } from '../../src/main/db/port'
@@ -11,8 +14,17 @@ import type { SetupInput } from '../../src/shared/schemas'
 import type { Result, Session } from '../../src/shared/types'
 import { AuditService } from '../../src/main/services/audit.service'
 import { AuthService } from '../../src/main/services/auth.service'
+import { CategoryService } from '../../src/main/services/category.service'
+import { ImageService } from '../../src/main/services/image.service'
+import type { ImageTranscoder } from '../../src/main/services/image.service'
+import { ProductService } from '../../src/main/services/product.service'
 import { SessionService } from '../../src/main/services/session.service'
 import { SettingsService } from '../../src/main/services/settings.service'
+
+/** The catalog channels never transcode in these tests; a stub is enough. */
+const unusedTranscoder: ImageTranscoder = {
+  transcode: () => Promise.reject(new Error('not used in this suite')),
+}
 
 /** Capture the channels `registerHandler` installs without starting Electron. */
 const { handlers } = vi.hoisted(() => ({
@@ -88,12 +100,18 @@ beforeEach(() => {
   const audit = new AuditService(db)
   sessions = new SessionService(settings)
   auth = new AuthService(db, settings, audit, sessions)
+  const images = new ImageService(mkdtempSync(join(tmpdir(), 'pos-ipc-images-')), unusedTranscoder)
+  const categories = new CategoryService(db, audit)
+  const products = new ProductService(db, settings, audit, images)
   context = {
     db,
     settings,
     sessions,
     auth,
     audit,
+    categories,
+    products,
+    images,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',
@@ -110,7 +128,7 @@ afterEach(() => {
 })
 
 describe('IPC guard pipeline', () => {
-  it('registers the M1 channels', () => {
+  it('registers the implemented channels', () => {
     expect([...handlers.keys()].sort()).toEqual(
       [
         'app.info',
@@ -119,8 +137,19 @@ describe('IPC guard pipeline', () => {
         'auth.login',
         'auth.logout',
         'auth.session',
+        'categories.create',
+        'categories.list',
+        'categories.setActive',
+        'categories.update',
+        'images.pickAndImport',
         'onboarding.createAdmin',
         'onboarding.status',
+        'products.create',
+        'products.delete',
+        'products.get',
+        'products.list',
+        'products.setActive',
+        'products.update',
       ].sort(),
     )
   })
