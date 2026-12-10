@@ -1,30 +1,96 @@
 import { sqliteVersion } from '../db/connection'
 import { getSchemaVersion } from '../db/migrate'
 import { SETTING_KEYS } from '../../shared/constants'
-import type { AppInfo, OnboardingStatus } from '../../shared/types'
+import { changePasswordInputSchema, loginInputSchema, setupInputSchema } from '../../shared/schemas'
+import type { ChangePasswordInput, LoginInput, SetupInput } from '../../shared/schemas'
+import type { AppInfo, OkResult, OnboardingStatus, Session } from '../../shared/types'
 import type { IpcContext } from './context'
 import { registerHandler } from './guard'
 
 /**
- * M0 channels only. Everything else lands with its milestone:
- * `auth.*` and `onboarding.createAdmin` in M1, domain channels in M2+.
+ * Channels implemented through M1. Later milestones add their own domain files
+ * next to this router.
  */
 export function registerIpc(context: IpcContext): void {
-  registerHandler<void, AppInfo>('app.info', context, (_input, ctx) => ({
-    appName: 'POS System',
-    appVersion: ctx.appVersion,
-    schemaVersion: getSchemaVersion(ctx.db),
-    sqliteVersion: sqliteVersion(ctx.db),
-    dbPath: ctx.dbPath,
-    platform: ctx.platform,
-    isPackaged: ctx.isPackaged,
-    storeName: ctx.settings.get(SETTING_KEYS.storeName),
-  }))
+  registerHandler<void, AppInfo>(
+    'app.info',
+    context,
+    (_input, ctx) => ({
+      appName: 'POS System',
+      appVersion: ctx.appVersion,
+      schemaVersion: getSchemaVersion(ctx.db),
+      sqliteVersion: sqliteVersion(ctx.db),
+      dbPath: ctx.dbPath,
+      platform: ctx.platform,
+      isPackaged: ctx.isPackaged,
+      storeName: ctx.settings.get(SETTING_KEYS.storeName)
+    }),
+    { public: true }
+  )
 
-  registerHandler<void, OnboardingStatus>('onboarding.status', context, (_input, ctx) => {
-    const row = ctx.db
-      .prepare("SELECT COUNT(*) AS total FROM users WHERE role = 'ADMIN' AND is_active = 1")
-      .get<{ total: number }>()
-    return { needsSetup: Number(row?.total ?? 0) === 0 }
+  registerHandler<void, OnboardingStatus>(
+    'onboarding.status',
+    context,
+    (_input, ctx) => ({ needsSetup: ctx.auth.isSetupRequired() }),
+    { public: true }
+  )
+
+  registerHandler<SetupInput, Session>(
+    'onboarding.createAdmin',
+    context,
+    (input, ctx) => ctx.auth.createAdmin(input),
+    { schema: setupInputSchema, public: true }
+  )
+
+  registerHandler<LoginInput, Session>(
+    'auth.login',
+    context,
+    (input, ctx) => ctx.auth.login(input),
+    { schema: loginInputSchema, public: true }
+  )
+
+  registerHandler<void, Session | null>('auth.session', context, (_input, ctx) => ctx.sessions.get(), {
+    public: true
   })
+
+  registerHandler<void, OkResult>(
+    'auth.logout',
+    context,
+    (_input, ctx, session) => {
+      if (session) {
+        ctx.audit.record({
+          userId: session.user.id,
+          username: session.user.username,
+          action: 'LOGOUT'
+        })
+      }
+      ctx.sessions.clear()
+      return { ok: true }
+    },
+    { allowDuringPasswordChange: true }
+  )
+
+  registerHandler<void, OkResult>(
+    'auth.lock',
+    context,
+    (_input, ctx, session) => {
+      if (session) {
+        ctx.audit.record({
+          userId: session.user.id,
+          username: session.user.username,
+          action: 'SESSION_LOCKED'
+        })
+      }
+      ctx.sessions.clear()
+      return { ok: true }
+    },
+    { allowDuringPasswordChange: true }
+  )
+
+  registerHandler<ChangePasswordInput, Session>(
+    'auth.changePassword',
+    context,
+    (input, ctx) => ctx.auth.changePassword(input),
+    { schema: changePasswordInputSchema, allowDuringPasswordChange: true }
+  )
 }

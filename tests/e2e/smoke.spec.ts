@@ -1,33 +1,23 @@
-import { expect, test, _electron as electron } from '@playwright/test'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { existsSync } from 'node:fs'
+import { launchApp, tempDbPath } from './helpers'
 
 /**
- * M0 smoke test: the packaged Electron app starts, opens the database,
- * applies migrations and renders the scaffold through the preload bridge.
+ * M1 smoke test: a fresh install opens on the first-run setup wizard,
+ * the window is the POS app and the database file is created.
  * Run via `npm run test:e2e` (builds first).
  */
-test('launches and renders the M0 scaffold', async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'pos-e2e-'))
-  const app = await electron.launch({
-    args: ['.'],
-    env: {
-      ...process.env,
-      POS_DB_PATH: join(dataDir, 'pos-e2e.sqlite'),
-      NODE_ENV: 'production',
-    },
-  })
+test('a fresh launch opens the first-run setup wizard', async () => {
+  const dbPath = tempDbPath()
+  const { app, window } = await launchApp(dbPath)
 
   try {
-    const window = await app.firstWindow()
-
-    await expect(window.getByText('M0 · Scaffold')).toBeVisible()
-    await expect(window.getByText('What this build includes')).toBeVisible()
-    await expect(window.getByText('Schema version', { exact: true })).toBeVisible()
-    await expect(window.getByText('SQLite', { exact: true })).toBeVisible()
+    await expect(window.getByRole('heading', { name: 'Welcome to your POS' })).toBeVisible()
+    await expect(window.getByRole('button', { name: 'Continue' })).toBeVisible()
+    await expect(window.getByLabel('Username')).toHaveCount(0)
 
     expect(await window.title()).toBe('POS System')
+    expect(existsSync(dbPath)).toBe(true)
   } finally {
     await app.close()
   }

@@ -61,6 +61,8 @@ A milestone is reported as **partial** if any exit criterion is unmet.
 
 ### M1 — Foundation: session, authentication, onboarding, shell, routing
 
+**Status:** Complete (2026-12-10) — evidence in `specs/review/m1-report.md`.
+
 **Specs:** `features/01-login-authentication.md`, `constitution.md §4`, `ui-design.md §3, §7.1–7.2`
 **Deliverables**
 - Onboarding status check and three-step setup that creates the first Admin.

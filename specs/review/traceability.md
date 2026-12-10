@@ -35,11 +35,19 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 
 | AC | Guarantee | Proving test (planned name) | Layer | Status |
 |---|---|---|---|---|
-| AC-AUTH-01/02 | No default credentials; setup creates one Admin | `auth.setup-required-on-empty-db`, `auth.setup-creates-admin` | I/E | Spec |
-| AC-AUTH-03 | Setup cannot run twice | `auth.setup-rejects-second-run` | I | Spec |
-| AC-AUTH-06 | Lockout enforced | `auth.lockout-after-n-failures` | I/E | Spec |
-| AC-AUTH-09 | Idle lock ends the session | `auth.idle-lock-clears-session` | I/E | Spec |
-| AC-AUTH-12 | No hash/salt leaves main | `auth.dto-has-no-secret-fields` | I | Spec |
+| AC-AUTH-01 | No default credentials; fresh DB shows setup | `smoke.spec.ts` “fresh launch opens setup”; `auth.test.ts` `isSetupRequired` | E/I | Pass |
+| AC-AUTH-02 | Setup creates one Admin, signs in, relaunch shows login | `auth.spec.ts` “setup signs the admin in; a relaunch requires login…” | E | Pass |
+| AC-AUTH-03 | Setup cannot run twice | `auth.test.ts` “cannot run twice (CONFLICT)”; `ipc.test.ts` second setup | I | Pass |
+| AC-AUTH-04 | Valid credentials sign in and route by role | `auth.spec.ts` cashier landing + setup landing; `auth.test.ts` mixed-case login | E/I | Pass |
+| AC-AUTH-05 | Generic failure, counter and audit without password | `auth.test.ts` “returns one generic error and audits a bad password…” | I | Pass |
+| AC-AUTH-06 | Lockout enforced with countdown | `auth.test.ts` “locks after the configured failures…”; `auth.spec.ts` “five consecutive failures…” | I/E | Pass |
+| AC-AUTH-07 | Inactive account refused | `auth.test.ts` “rejects an inactive account with the deactivation message” | I | Pass |
+| AC-AUTH-08 | Relaunch requires credentials | `auth.spec.ts` relaunch half of the setup test | E | Pass |
+| AC-AUTH-09 | Idle lock ends the session | `auth.test.ts` “expires after the configured idle period…”; `auth.spec.ts` “an idle session locks itself…”; `ipc.test.ts` `AUTH_REQUIRED` | I/E | Pass |
+| AC-AUTH-10 | Password change: current password, policy, flag cleared | `auth.test.ts` forced/voluntary change tests; `ipc.test.ts` forced gate | I | Pass |
+| AC-AUTH-11 | No username enumeration | `auth.test.ts` unknown-user vs bad-password generic errors | I | Pass |
+| AC-AUTH-12 | No hash/salt/password leaves main | `auth.test.ts` DTO-leak test; `ipc.test.ts` “never logs a submitted password…” | I | Pass |
+| AC-AUTH-13 | Auth events audited | `auth.test.ts` setup/login/failure/lock/password audit rows; `ipc.test.ts` logout audit | I | Pass |
 | AC-PROD-02/03 | SKU uniqueness, centavo money | `products.duplicate-sku`, `products.price-is-centavos` | I | Spec |
 | AC-PROD-06 | Archive hides from POS, keeps history | `products.archived-not-sellable` | I/E | Spec |
 | AC-INV-07 | Ledger equals balance after any sequence | `inventory.ledger-equals-balance` | I | Spec |
@@ -114,7 +122,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | Milestone | ACs in scope | Pass | Failing | Notes |
 |---|---|---|---|---|
 | M0 | 0 | 0 | 0 | Scaffold only — **complete**; see `specs/review/m0-report.md` |
-| M1 | 13 | — | — | |
+| M1 | 13 | 13 | 0 | **Complete** (2026-12-10) — see `specs/review/m1-report.md` |
 | M2 | 12 | — | — | |
 | M3 | 13 | — | — | |
 | M4 | 22 | — | — | |

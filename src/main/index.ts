@@ -11,7 +11,11 @@ import type { IpcContext } from './ipc/context'
 import { createLogger, logPathFor } from './logger'
 import type { Logger } from './logger'
 import { SettingsService } from './services/settings.service'
+import { AuditService } from './services/audit.service'
+import { SessionService } from './services/session.service'
+import { AuthService } from './services/auth.service'
 import { APP_NAME, DB_FILE_NAME } from '../shared/constants'
+import type { SessionEvent } from '../shared/types'
 
 const isDev = !app.isPackaged
 const rendererDevUrl = process.env.ELECTRON_RENDERER_URL
@@ -19,6 +23,7 @@ const rendererIndex = join(__dirname, '../renderer/index.html')
 
 let mainWindow: BrowserWindow | null = null
 let database: DatabasePort | null = null
+let sessions: SessionService | null = null
 let logger: Logger = createLogger(null, { console: isDev })
 
 app.setName(APP_NAME)
@@ -176,6 +181,13 @@ function configureSession(): void {
   }
 }
 
+/** Push a forced session ending to the renderer (idle lock, logout elsewhere). */
+function broadcastSessionEvent(event: SessionEvent): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.webContents.send('session.event', event)
+  logger.info('session.event', { type: event.type, reason: event.reason })
+}
+
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
@@ -215,9 +227,16 @@ if (!gotLock) {
     database = opened.db
     configureSession()
 
+    const audit = new AuditService(opened.db)
+    sessions = new SessionService(opened.settings, (event) => broadcastSessionEvent(event))
+    const auth = new AuthService(opened.db, opened.settings, audit, sessions)
+
     const context: IpcContext = {
       db: opened.db,
       settings: opened.settings,
+      sessions,
+      auth,
+      audit,
       logger,
       trustedOrigins: trustedOrigins(),
       appVersion: app.getVersion(),
@@ -228,6 +247,7 @@ if (!gotLock) {
     registerIpc(context)
     buildMenu()
     createWindow()
+    sessions.startIdleTimer()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -246,6 +266,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  sessions?.stopIdleTimer()
   try {
     database?.close()
   } catch {

@@ -21,6 +21,8 @@ export interface AppErrorPayload {
   code: ErrorCode
   message: string
   fields?: Record<string, string>
+  /** Seconds until a lockout expires; drives the login countdown. */
+  retryAfterSeconds?: number
   /** Correlation id for the log entry; never contains technical detail in the UI. */
   ref?: string
 }
@@ -28,12 +30,19 @@ export interface AppErrorPayload {
 export class AppError extends Error {
   readonly code: ErrorCode
   readonly fields?: Record<string, string>
+  readonly retryAfterSeconds?: number
 
-  constructor(code: ErrorCode, message: string, fields?: Record<string, string>) {
+  constructor(
+    code: ErrorCode,
+    message: string,
+    fields?: Record<string, string>,
+    retryAfterSeconds?: number
+  ) {
     super(message)
     this.name = 'AppError'
     this.code = code
     this.fields = fields
+    this.retryAfterSeconds = retryAfterSeconds
   }
 }
 

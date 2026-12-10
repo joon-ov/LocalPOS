@@ -1,30 +1,38 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens from specs/ui-design.md §2.
- * Tailwind 4 reads these into utilities: bg-brand-700, text-ink, border-line…
+ * Design tokens from specs/ui-design.md §2.1–2.3.
+ * Tailwind 4 reads these into utilities: bg-brand-700, text-ink-900, border-line…
  */
 @theme {
-  --color-brand-50: #ecfdf7;
-  --color-brand-100: #d1fae9;
-  --color-brand-200: #a7f3d6;
-  --color-brand-300: #6ee7bf;
-  --color-brand-400: #34d3a4;
-  --color-brand-500: #14b88c;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
+  --color-brand-950: #062f2b;
   --color-brand-900: #0b3b36;
+  --color-brand-800: #115e56;
+  --color-brand-700: #0f766e;
+  --color-brand-600: #0d9488;
+  --color-brand-500: #14b8a6;
+  --color-brand-100: #ccfbf1;
+  --color-brand-50: #f0fdfa;
 
   --color-canvas: #f6f9f8;
   --color-surface: #ffffff;
-  --color-line: #dbe7e4;
-  --color-ink: #12211f;
-  --color-muted: #5b6f6b;
+  --color-line: #e2e8e6;
+
+  --color-ink-900: #0f172a;
+  --color-ink-600: #475569;
+  --color-ink-400: #94a3b8;
+
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #0e7490;
 
   --font-sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.04);
+  --shadow-pop: 0 12px 32px rgba(6, 47, 43, 0.18);
 }
 
 html,
@@ -36,7 +44,7 @@ body,
 body {
   margin: 0;
   background-color: var(--color-canvas);
-  color: var(--color-ink);
+  color: var(--color-ink-900);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -50,4 +58,42 @@ input,
 textarea,
 select {
   user-select: text;
+}
+
+/* Visible keyboard focus everywhere (ui-design §2.3, §9). */
+:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+@keyframes pos-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes pos-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-shake {
+  animation: pos-shake 150ms ease-in-out;
+}
+
+.animate-fade-in {
+  animation: pos-fade-in 150ms ease-out;
 }

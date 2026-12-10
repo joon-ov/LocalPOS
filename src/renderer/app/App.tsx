@@ -1,176 +1,132 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { AppInfo } from '@shared/types'
+import { HashRouter } from 'react-router-dom'
+import { useAppStore } from '../stores/app.store'
+import { landingRoute, useSessionStore } from '../stores/session.store'
+import { api, isBridgeAvailable } from '../lib/api'
+import { Spinner } from '../components/ui/Spinner'
+import { ToastViewport } from '../components/ui/ToastViewport'
+import { LoginScreen } from '../screens/LoginScreen'
+import { SetupScreen } from '../screens/SetupScreen'
+import { ChangePasswordScreen } from '../screens/ChangePasswordScreen'
+import { MinSizeOverlay } from './MinSizeOverlay'
+import { AppShell } from './AppShell'
+import { SCREEN_TITLES } from './navigation'
 
-/**
- * M0 placeholder screen.
- *
- * This intentionally does NOT resemble the Sales screen. It exists to prove the
- * full chain works: renderer → preload bridge → typed IPC → services → SQLite.
- * The real app shell, login and navigation arrive in M1.
- */
-
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'ready'; info: AppInfo }
-  | { status: 'error'; message: string }
-
-const CHECKLIST = [
-  'Electron 45 + React 19 + TypeScript shell, renderer sandboxed',
-  'SQLite (node:sqlite) with forward-only migrations and PRAGMAs',
-  'Typed IPC with a Result envelope, trusted-sender guard and Zod validation',
-  'Immutability triggers on sales, stock ledger and audit log',
-  'Vitest (unit/integration) and Playwright (Electron) harness',
-]
-
-const UPCOMING = [
-  'Onboarding and login',
-  'App shell and navigation',
-  'Sales, products, inventory',
-  'Receipts, history, reports, users, settings',
-]
-
-function EnvironmentRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-6 border-b border-line py-2 last:border-b-0">
-      <span className="text-sm text-muted">{label}</span>
-      <span className="max-w-[32rem] truncate text-right font-mono text-sm text-ink" title={value}>
-        {value}
-      </span>
-    </div>
-  )
-}
-
-function Card({ children }: { children: ReactNode }) {
-  return (
-    <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
-      {children}
-    </section>
-  )
+function knownHash(hash: string): boolean {
+  if (!hash.startsWith('#')) return false
+  const path = hash.slice(1)
+  return Object.prototype.hasOwnProperty.call(SCREEN_TITLES, path)
 }
 
 export function App() {
-  const [state, setState] = useState<LoadState>({ status: 'loading' })
+  const phase = useSessionStore((state) => state.phase)
+  const session = useSessionStore((state) => state.session)
+  const [fatal, setFatal] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
 
-    async function load(): Promise<void> {
-      if (typeof window.pos === 'undefined') {
-        setState({
-          status: 'error',
-          message: 'The preload bridge is unavailable. Open the app through Electron.',
-        })
+    async function boot(): Promise<void> {
+      if (!isBridgeAvailable()) {
+        setFatal('The application bridge is unavailable. Open the app through Electron.')
         return
       }
 
-      const result = await window.pos.appInfo()
-      if (cancelled) return
+      try {
+        const [info, onboarding] = await Promise.all([api.appInfo(), api.onboardingStatus()])
+        if (cancelled) return
+        useAppStore.getState().setInfo(info)
 
-      if (result.ok) {
-        setState({ status: 'ready', info: result.data })
-      } else {
-        setState({ status: 'error', message: result.error.message })
+        if (onboarding.needsSetup) {
+          useSessionStore.getState().requireSetup()
+          return
+        }
+
+        const current = await api.session()
+        if (cancelled) return
+
+        if (current) {
+          if (!knownHash(window.location.hash)) {
+            window.location.hash = `#${landingRoute(current)}`
+          }
+          useSessionStore.getState().setSession(current)
+        } else {
+          useSessionStore.getState().showLogin(null)
+        }
+      } catch (error) {
+        if (cancelled) return
+        setFatal(
+          error instanceof Error ? error.message : 'The application could not start. See the log.',
+        )
       }
     }
 
-    void load()
+    void boot()
     return () => {
       cancelled = true
     }
   }, [])
 
-  return (
-    <main className="mx-auto flex min-h-full max-w-5xl flex-col gap-6 px-10 py-12">
-      <header className="flex items-center gap-4">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-700 text-2xl font-semibold text-white">
-          ₱
-        </div>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-brand-900">POS System</h1>
-            <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand-800">
-              M0 · Scaffold
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-muted">
-            Foundation milestone. No product features are enabled yet.
-          </p>
-        </div>
-      </header>
+  useEffect(() => {
+    if (!isBridgeAvailable()) return
 
-      {state.status === 'error' && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-        >
-          <p className="font-semibold">Could not read application status</p>
-          <p className="mt-1">{state.message}</p>
+    return api.onSessionEvent((event) => {
+      const store = useSessionStore.getState()
+      if (event.type === 'LOCKED') {
+        store.showLogin(
+          event.reason === 'IDLE' ? 'Session locked due to inactivity.' : 'Session locked.',
+        )
+        return
+      }
+      store.showLogin(
+        event.reason === 'DISABLED'
+          ? 'Your account was deactivated. Please contact an administrator.'
+          : 'You have been signed out.',
+      )
+    })
+  }, [])
+
+  let content: ReactNode
+
+  if (fatal) {
+    content = (
+      <div className="flex min-h-full items-center justify-center bg-canvas p-10">
+        <div role="alert" className="max-w-md rounded-lg border border-danger/30 bg-surface p-6">
+          <h1 className="text-lg font-semibold text-danger">POS System could not start</h1>
+          <p className="mt-2 text-sm text-ink-600">{fatal}</p>
+          <p className="mt-3 text-xs text-ink-400">See the application log for details.</p>
         </div>
-      )}
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <h2 className="text-base font-semibold text-brand-900">What this build includes</h2>
-          <ul className="mt-4 space-y-3">
-            {CHECKLIST.map((item) => (
-              <li key={item} className="flex gap-3 text-sm">
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700"
-                >
-                  ✓
-                </span>
-                <span className="text-ink">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card>
-          <h2 className="text-base font-semibold text-brand-900">Environment</h2>
-          <div className="mt-3">
-            {state.status === 'ready' ? (
-              <>
-                <EnvironmentRow
-                  label="Application"
-                  value={`${state.info.appName} ${state.info.appVersion}`}
-                />
-                <EnvironmentRow label="Schema version" value={String(state.info.schemaVersion)} />
-                <EnvironmentRow label="SQLite" value={state.info.sqliteVersion} />
-                <EnvironmentRow label="Store profile" value={state.info.storeName} />
-                <EnvironmentRow label="Platform" value={state.info.platform} />
-                <EnvironmentRow label="Database" value={state.info.dbPath} />
-              </>
-            ) : (
-              <p className="py-6 text-sm text-muted">
-                {state.status === 'loading' ? 'Reading environment…' : 'Not available.'}
-              </p>
-            )}
-          </div>
-        </Card>
       </div>
-
-      <Card>
-        <h2 className="text-base font-semibold text-brand-900">Scheduled next</h2>
-        <p className="mt-1 text-sm text-muted">
-          One milestone at a time, in the order defined in the implementation plan.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {UPCOMING.map((item) => (
-            <span
-              key={item}
-              className="rounded-full border border-line bg-canvas px-3 py-1 text-xs font-medium text-muted"
-            >
-              {item}
-            </span>
-          ))}
+    )
+  } else if (phase === 'booting') {
+    content = (
+      <div className="flex min-h-full items-center justify-center bg-canvas text-brand-700">
+        <div className="flex flex-col items-center gap-3">
+          <Spinner className="h-7 w-7" />
+          <p className="text-sm font-medium text-ink-600">Starting POS System…</p>
         </div>
-      </Card>
+      </div>
+    )
+  } else if (phase === 'setup') {
+    content = <SetupScreen />
+  } else if (phase === 'anonymous' || !session) {
+    content = <LoginScreen />
+  } else if (session.mustChangePassword) {
+    content = <ChangePasswordScreen forced />
+  } else {
+    content = (
+      <HashRouter>
+        <AppShell />
+      </HashRouter>
+    )
+  }
 
-      <footer className="mt-auto pt-2 text-xs text-muted">
-        Offline desktop application · No hardware integration · Payments recorded manually
-      </footer>
-    </main>
+  return (
+    <>
+      <ToastViewport />
+      {content}
+      <MinSizeOverlay />
+    </>
   )
 }

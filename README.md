@@ -4,10 +4,12 @@ An offline, single-station, desktop Point-of-Sale application for retail use. Sa
 inventory, payments recording, digital receipts, history, reporting, authentication and user
 management — all through the graphical interface, with **no hardware integration of any kind**.
 
-> **Status: Phase 1–3 complete (specification). M0 (scaffold) implemented and verified.**
-> Next milestone: M1 — onboarding, authentication, session, app shell.
-> See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md) and
-> [`specs/review/m0-report.md`](specs/review/m0-report.md).
+> **Status: Phase 1–3 complete (specification). M0 (scaffold) and M1 (authentication, onboarding,
+> app shell) implemented and verified.**
+> Next milestone: M2 — product and category management.
+> See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md),
+> [`specs/review/m0-report.md`](specs/review/m0-report.md) and
+> [`specs/review/m1-report.md`](specs/review/m1-report.md).
 
 ---
 
@@ -64,10 +66,10 @@ src/
     index.ts      app lifecycle, single-instance lock, window, menu, CSP/network guards
     db/           connection + pragmas, migration runner, transactions, driver port
     ipc/          trusted-sender guard, Result envelope, channel registration
-    services/     business rules (settings in M0; auth, sales, inventory… in later milestones)
+    services/     business rules (settings, auth, session, audit; sales, inventory… later)
     logger.ts     rotating app.log writer
   preload/    contextBridge surface exposed to the renderer (the only IPC entry point)
-  renderer/   React UI (Tailwind tokens, M0 placeholder screen)
+  renderer/   React UI (Tailwind tokens, auth screens, app shell, module placeholders)
   shared/     Types, constants, money helpers shared by all three
 database/
   migrations/ 001_init.sql, 002_seed_defaults.sql (forward-only)
@@ -94,6 +96,7 @@ npm run build        # production bundle in out/
 npm run dist         # installable package via electron-builder
 ```
 
-The database is created on first launch at `{userData}/pos.sqlite`; set `POS_DB_PATH` to override it
-(used by the E2E suite). There is no default account: the first Admin will be created by the
-onboarding flow in M1.
+The database is created on first launch at `{userData}/pos.sqlite`; set `POS_DB_PATH` to override it.
+There is no default account: the first Admin is created by the three-step first-run setup, which then
+signs in and opens the Dashboard. The suite also accepts `POS_IDLE_LOCK_MINUTES` (decimal minutes) to
+shorten the idle lock for E2E timing; neither variable is reachable from the renderer.
