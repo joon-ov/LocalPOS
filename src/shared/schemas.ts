@@ -1,5 +1,12 @@
 import { z } from 'zod'
 import { MAX_MONEY_CENTAVOS } from './money'
+import { ADJUSTMENT_TYPES, INVENTORY_MOVEMENT_TYPES } from './constants'
+import {
+  MOVEMENT_PAGE_SIZE,
+  MOVEMENT_REASON_MAX_LENGTH,
+  MOVEMENT_REASON_MIN_LENGTH,
+  isValidDayKey,
+} from './inventory'
 import {
   CATEGORY_NAME_MAX_LENGTH,
   MAX_STOCK_QUANTITY,
@@ -7,6 +14,7 @@ import {
   PRODUCT_NAME_MAX_LENGTH,
   PRODUCT_THUMB_PATH_PATTERN,
   SKU_MAX_LENGTH,
+  UNCATEGORIZED_CATEGORY_ID,
   categoryNameError,
   productNameError,
   skuError,
@@ -113,13 +121,25 @@ export const categoryCreateInputSchema = z.object({
   name: categoryNameSchema,
 })
 
+/**
+ * Category ids include the fixed seeded Uncategorized bucket, whose id is
+ * deliberately all zeros and therefore not a valid RFC 4122 UUID.
+ */
+const categoryIdSchema = z
+  .string()
+  .refine(
+    (value) =>
+      value === UNCATEGORIZED_CATEGORY_ID || z.string().uuid().safeParse(value).success,
+    'Choose a valid category.',
+  )
+
 export const categoryUpdateInputSchema = z.object({
-  id: z.string().uuid(),
+  id: categoryIdSchema,
   name: categoryNameSchema,
 })
 
 export const categorySetActiveInputSchema = z.object({
-  id: z.string().uuid(),
+  id: categoryIdSchema,
   active: z.boolean(),
 })
 
@@ -159,7 +179,7 @@ function validateImagePair(
 const productFields = {
   name: productNameSchema,
   sku: skuSchema,
-  categoryId: z.string().uuid(),
+  categoryId: categoryIdSchema,
   priceCentavos: z
     .number()
     .int('Enter a price like 120.00.')
@@ -213,7 +233,7 @@ export const productSetActiveInputSchema = z.object({
 
 export const productsListInputSchema = z.object({
   query: z.string().max(100).optional(),
-  categoryId: z.string().uuid().optional(),
+  categoryId: categoryIdSchema.optional(),
   active: z.boolean().optional(),
   includeArchived: z.boolean().optional(),
   lowStockOnly: z.boolean().optional(),
@@ -225,6 +245,63 @@ export const imagePickInputSchema = z
   })
   .optional()
 
+// ------------------------------------------------------------
+// M3 — inventory
+// ------------------------------------------------------------
+
+const dayKeySchema = z
+  .string()
+  .refine(isValidDayKey, 'Choose a valid date.')
+  .optional()
+
+export const inventoryListInputSchema = z.object({
+  query: z.string().max(100).optional(),
+  categoryId: categoryIdSchema.optional(),
+  lowStockOnly: z.boolean().optional(),
+  outOfStockOnly: z.boolean().optional(),
+})
+
+export const inventoryMovementsInputSchema = z.object({
+  productId: z.string().uuid().optional(),
+  type: z.enum(INVENTORY_MOVEMENT_TYPES).optional(),
+  from: dayKeySchema,
+  to: dayKeySchema,
+  limit: z
+    .number()
+    .int('Enter a whole number.')
+    .min(1, 'Choose at least one row.')
+    .max(100, 'Show at most 100 rows.')
+    .default(MOVEMENT_PAGE_SIZE),
+  offset: z.number().int().min(0, 'That page does not exist.').default(0),
+})
+
+export const inventoryAdjustInputSchema = z
+  .object({
+    productId: z.string().uuid(),
+    type: z.enum(ADJUSTMENT_TYPES),
+    quantity: z
+      .number()
+      .int('Enter a whole number.')
+      .min(0, 'Quantity cannot be negative.')
+      .max(MAX_STOCK_QUANTITY, 'That quantity is too high.'),
+    reason: z
+      .string()
+      .trim()
+      .min(MOVEMENT_REASON_MIN_LENGTH, 'Enter a reason (at least 3 characters).')
+      .max(MOVEMENT_REASON_MAX_LENGTH, 'Use at most 200 characters.'),
+    /** Optimistic token: the on-hand quantity the manager saw when opening the modal. */
+    expectedStock: z.number().int().min(0).max(MAX_STOCK_QUANTITY).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.type !== 'CORRECTION' && value.quantity < 1) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['quantity'],
+        message: 'Enter a quantity of at least 1.',
+      })
+    }
+  })
+
 export type CategoryCreateInput = z.infer<typeof categoryCreateInputSchema>
 export type CategoryUpdateInput = z.infer<typeof categoryUpdateInputSchema>
 export type CategorySetActiveInput = z.infer<typeof categorySetActiveInputSchema>
@@ -235,3 +312,6 @@ export type ProductIdInput = z.infer<typeof productIdInputSchema>
 export type ProductSetActiveInput = z.infer<typeof productSetActiveInputSchema>
 export type ProductsListInput = z.infer<typeof productsListInputSchema>
 export type ImagePickInput = z.infer<typeof imagePickInputSchema>
+export type InventoryListInput = z.infer<typeof inventoryListInputSchema>
+export type InventoryMovementsInput = z.infer<typeof inventoryMovementsInputSchema>
+export type InventoryAdjustInput = z.infer<typeof inventoryAdjustInputSchema>

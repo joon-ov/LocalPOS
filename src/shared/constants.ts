@@ -41,6 +41,10 @@ export const INVENTORY_MOVEMENT_TYPES = [
 ] as const
 export type InventoryMovementType = (typeof INVENTORY_MOVEMENT_TYPES)[number]
 
+/** Manual adjustment types only; system movements are never created from the UI. */
+export const ADJUSTMENT_TYPES = ['ADJUSTMENT_IN', 'ADJUSTMENT_OUT', 'CORRECTION'] as const
+export type AdjustmentType = (typeof ADJUSTMENT_TYPES)[number]
+
 export const SETTING_KEYS = {
   storeName: 'store.name',
   storeAddress: 'store.address',

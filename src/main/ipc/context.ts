@@ -3,6 +3,7 @@ import type { AuditService } from '../services/audit.service'
 import type { CategoryService } from '../services/category.service'
 import type { DatabasePort } from '../db/port'
 import type { ImageService } from '../services/image.service'
+import type { InventoryService } from '../services/inventory.service'
 import type { Logger } from '../logger'
 import type { ProductService } from '../services/product.service'
 import type { SessionService } from '../services/session.service'
@@ -18,6 +19,7 @@ export interface IpcContext {
   categories: CategoryService
   products: ProductService
   images: ImageService
+  inventory: InventoryService
   logger: Logger
   /** Exact URL prefixes accepted as the renderer frame (dev server or file://). */
   trustedOrigins: string[]

@@ -1,8 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
+  AdjustStockResult,
   AppInfo,
   Category,
   ImagePickResult,
+  InventoryListResult,
+  InventoryMovementPage,
+  InventoryReconcileResult,
   OkResult,
   OnboardingStatus,
   PosApi,
@@ -18,6 +22,9 @@ import type {
   CategoryUpdateInput,
   ChangePasswordInput,
   ImagePickInput,
+  InventoryAdjustInput,
+  InventoryListInput,
+  InventoryMovementsInput,
   LoginInput,
   ProductCreateInput,
   ProductIdInput,
@@ -73,6 +80,14 @@ const api: PosApi = {
     ipcRenderer.invoke('products.delete', input),
   pickAndImportImage: (input?: ImagePickInput): Promise<Result<ImagePickResult>> =>
     ipcRenderer.invoke('images.pickAndImport', input),
+  inventoryList: (input: InventoryListInput): Promise<Result<InventoryListResult>> =>
+    ipcRenderer.invoke('inventory.list', input),
+  inventoryMovements: (input: InventoryMovementsInput): Promise<Result<InventoryMovementPage>> =>
+    ipcRenderer.invoke('inventory.movements', input),
+  inventoryAdjust: (input: InventoryAdjustInput): Promise<Result<AdjustStockResult>> =>
+    ipcRenderer.invoke('inventory.adjust', input),
+  inventoryReconcile: (): Promise<Result<InventoryReconcileResult>> =>
+    ipcRenderer.invoke('inventory.reconcile'),
 }
 
 contextBridge.exposeInMainWorld('pos', Object.freeze(api))

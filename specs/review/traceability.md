@@ -60,8 +60,19 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-PROD-10 | Cashiers cannot reach Products or manage the catalog | `catalog.test.ts` Cashier denials; `products.spec.ts` nav + deep link | I/E | Pass |
 | AC-PROD-11 | Create/edit/archive actions produce audit entries | `catalog.test.ts` “audits create/update/archive with before/after values…” | I | Pass |
 | AC-PROD-12 | Image display/import makes no network request | `products.spec.ts` `pos-image://` rendering; CSP + static scan | E/M | Pass |
-| AC-INV-07 | Ledger equals balance after any sequence | `inventory.ledger-equals-balance` | I | Spec |
-| AC-INV-04 | No negative stock from adjustments | `inventory.reject-remove-below-zero` | I | Spec |
+| AC-INV-01 | Stock levels show every active tracked product with on hand, threshold, state and value at cost | `inventory.test.ts` “lists active tracked products with value and last movement…”; `inventory.spec.ts` stock-levels block | I/E | Pass |
+| AC-INV-02 | Low/out filters match the FR-INV-14 definitions exactly | `inventory.test.ts` “filters by search, category, low and out…”; “removes stock, reaching LOW and OUT…” | I | Pass |
+| AC-INV-03 | Adding stock creates one movement with correct before/after | `inventory.test.ts` “adds stock with one movement, the new balance and an audit row”; `inventory.spec.ts` 6 → 30 | I/E | Pass |
+| AC-INV-04 | Removing more than on hand is blocked and writes nothing | `inventory.test.ts` “refuses a removal larger than the stock on hand and writes nothing” | I | Pass |
+| AC-INV-05 | Correction sets the counted quantity and records the exact difference, including zero | `inventory.test.ts` “sets an absolute count and records the exact difference, including zero”; `inventory.spec.ts` 3 → 10 | I/E | Pass |
+| AC-INV-06 | An adjustment without a reason is rejected in renderer and main | `inventory.test.ts` “validates the reason in the service as well as the schema” + IPC schema test; unit “requires 3–200 characters…” | U/I | Pass |
+| AC-INV-07 | After any sequence, `stock_qty = Σ quantity_delta` | `inventory.test.ts` “keeps stock_qty equal to the ledger sum after 100 mixed operations” | I | Pass |
+| AC-INV-08 | Sale movements visible but not creatable or alterable manually | `migrations.test.ts` “refuses to edit or delete the inventory ledger and audit log”; `inventory.adjust` accepts only the three manual types | I | Pass |
+| AC-INV-09 | Reconcile reports zero mismatches healthy and detects corruption | `inventory.test.ts` “detects a deliberately corrupted balance…”; “lets an Admin reconcile…”; `inventory.spec.ts` success copy | I/E | Pass |
+| AC-INV-10 | Stock values computed as `stock_qty × cost_centavos` | unit “multiplies quantity by cost in integer centavos”; `inventory.test.ts` value assertions; `inventory.spec.ts` `₱270.00` | U/I/E | Pass |
+| AC-INV-11 | Cashiers cannot access Inventory; IPC returns `FORBIDDEN` | `inventory.test.ts` “blocks cashiers from every inventory channel” + Manager reconcile denial; `inventory.spec.ts` nav + deep link | I/E | Pass |
+| AC-INV-12 | Adjustments appear in the audit log with reason and actor | `inventory.test.ts` “adds stock with one movement, the new balance and an audit row” (`STOCK_ADJUSTED`) | I | Pass |
+| AC-INV-13 | Stock-level and dashboard low-stock counts agree after each adjustment | `inventory.test.ts` summary assertions; shared `computeStockState` in `src/shared/products.ts` | U/I | Pass |
 | AC-SALES-01/02 | Locked three columns, payment below cart, receipt always visible | `ui.sales-three-column-layout` | E | Spec |
 | AC-SALES-11 | Sale decrements stock exactly once | `sales.stock-decrement-per-line` | I | Spec |
 | AC-SALES-13 | Overselling blocked atomically | `sales.insufficient-stock-writes-nothing` | I | Spec |
@@ -134,7 +145,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | M0 | 0 | 0 | 0 | Scaffold only — **complete**; see `specs/review/m0-report.md` |
 | M1 | 13 | 13 | 0 | **Complete** (2026-12-10) — see `specs/review/m1-report.md` |
 | M2 | 12 | 12 | 0 | **Complete** (2026-12-10) — see `specs/review/m2-report.md`; Sales-grid clauses of AC-PROD-01/06 deferred to M4 |
-| M3 | 13 | — | — | |
+| M3 | 13 | 13 | 0 | **Complete** (2026-12-11) — see `specs/review/m3-report.md` |
 | M4 | 22 | — | — | |
 | M5 | 23 (payments + receipt) | — | — | |
 | M6 | 14 | — | — | |

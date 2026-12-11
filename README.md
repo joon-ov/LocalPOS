@@ -5,12 +5,14 @@ inventory, payments recording, digital receipts, history, reporting, authenticat
 management — all through the graphical interface, with **no hardware integration of any kind**.
 
 > **Status: Phase 1–3 complete (specification). M0 (scaffold), M1 (authentication, onboarding,
-> app shell) and M2 (product and category management) implemented and verified.**
-> Next milestone: M3 — inventory management.
+> app shell), M2 (product and category management) and M3 (inventory management) implemented and
+> verified.**
+> Next milestone: M4 — sales core.
 > See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md),
 > [`specs/review/m0-report.md`](specs/review/m0-report.md),
-> [`specs/review/m1-report.md`](specs/review/m1-report.md) and
-> [`specs/review/m2-report.md`](specs/review/m2-report.md).
+> [`specs/review/m1-report.md`](specs/review/m1-report.md),
+> [`specs/review/m2-report.md`](specs/review/m2-report.md) and
+> [`specs/review/m3-report.md`](specs/review/m3-report.md).
 
 ---
 

@@ -1,6 +1,6 @@
 # Feature 05 — Inventory Management
 
-**Module:** R-05 · **Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Module:** R-05 · **Version:** 1.1 (approved) · **Status:** Implemented (M3)
 **Depends on:** products · **Used by:** Sales, Dashboard, Reports
 **Related:** `database-design.md §3, §7`, `docs/02-decisions.md` ADR-006
 
@@ -88,6 +88,7 @@ tracking, serial numbers, automated reordering, stocktake sessions with variance
 | `type` | enum | yes | `ADJUSTMENT_IN` / `ADJUSTMENT_OUT` / `CORRECTION` |
 | `quantity` | integer | yes | IN/OUT: 1–1,000,000; CORRECTION: 0–1,000,000 |
 | `reason` | text | yes | 3–200 chars, trimmed |
+| `expectedStock` | integer | no | optimistic token: the balance the form displayed; a mismatch returns `CONFLICT` and writes nothing |
 | `from` / `to` | date | no | movement filter, `to` exclusive next day |
 | `productId` filter | uuid | no | movement filter |
 
@@ -112,6 +113,7 @@ tracking, serial numbers, automated reordering, stocktake sessions with variance
 | VR-INV-06 | `SALE` movements must have a negative delta and `VOID_RETURN` a positive one (DB CHECK). |
 | VR-INV-07 | Untracked products cannot be adjusted. |
 | VR-INV-08 | Reconcile uses a single query per check and reports all mismatches, not just the first. |
+| VR-INV-09 | When `expectedStock` is supplied it must equal the balance at save time; otherwise the adjustment is refused with `CONFLICT`. |
 
 ## 9. Error handling
 
@@ -151,10 +153,13 @@ weighted average). Stock value at cost is a simple quantity × current cost.
 
 ## 12. Open questions
 
-- **OQ-20** Should archived products be adjustable? Proposed: yes, so a manager can zero out or
-  correct leftover stock before deletion, with a reason.
-- **OQ-21** Should a reconciliation repair be offered later? Proposed: no in v1; investigate instead.
-- **OQ-22** Should adjustments support a decimal quantity (e.g. weighed goods)? Proposed: no (A-02).
+- **OQ-20** Should archived products be adjustable? **Resolved (M3): yes.** A Manager can zero out
+  or correct leftover stock before an Admin deletes an unreferenced product; the reason is still
+  mandatory and archived products stay out of the stock-levels table and summary.
+- **OQ-21** Should a reconciliation repair be offered later? **Resolved (M3): no in v1.** The report
+  is read-only; a mismatch is investigated, never hidden with an adjustment.
+- **OQ-22** Should adjustments support a decimal quantity (e.g. weighed goods)? **Resolved (M3):
+  no** (A-02). Quantities are whole units.
 
 ## 13. Test notes
 
@@ -168,3 +173,4 @@ weighted average). Stock value at cost is a simple quantity × current cost.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
+| 1.1 | 2026-12-11 | M3 implemented. Added the optional `expectedStock` optimistic token (§6, VR-INV-09) to satisfy the concurrent-change `CONFLICT` rule. Resolved OQ-20 (archived products adjustable), OQ-21 (no repair action) and OQ-22 (whole quantities only). |

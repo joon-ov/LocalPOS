@@ -1,7 +1,6 @@
 import { ModulePlaceholder } from '../components/ModulePlaceholder'
 import {
   HistoryIcon,
-  InventoryIcon,
   ReportsIcon,
   SalesIcon,
   SettingsIcon,
@@ -15,17 +14,6 @@ export function SalesScreen() {
       milestone="M4"
       description="The locked three-column POS screen: products, cart, and receipt."
       icon={<SalesIcon className="h-7 w-7" />}
-    />
-  )
-}
-
-export function InventoryScreen() {
-  return (
-    <ModulePlaceholder
-      title="Inventory"
-      milestone="M3"
-      description="Stock levels and the append-only movement ledger."
-      icon={<InventoryIcon className="h-7 w-7" />}
     />
   )
 }

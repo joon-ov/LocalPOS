@@ -1,4 +1,4 @@
-import type { Role } from './constants'
+import type { InventoryMovementType, Role } from './constants'
 import type { Permission } from './permissions'
 import type {
   CategoriesListInput,
@@ -7,6 +7,9 @@ import type {
   CategoryUpdateInput,
   ChangePasswordInput,
   ImagePickInput,
+  InventoryAdjustInput,
+  InventoryListInput,
+  InventoryMovementsInput,
   LoginInput,
   ProductCreateInput,
   ProductIdInput,
@@ -118,6 +121,76 @@ export interface ImportedImage {
 
 export type ImagePickResult = { cancelled: true } | ({ cancelled: false } & ImportedImage)
 
+// ------------------------------------------------------------
+// M3 — inventory DTOs (feature 05 §7)
+// ------------------------------------------------------------
+
+export interface StockRow {
+  productId: string
+  name: string
+  sku: string
+  categoryId: string
+  categoryName: string
+  stockQty: number
+  lowStockThreshold: number
+  stockState: StockState
+  costCentavos: number
+  stockValueCentavos: number
+  lastMovementAt: string | null
+}
+
+/** Summary over all active tracked products, independent of the list filters. */
+export interface InventorySummary {
+  totalStockValueCentavos: number
+  lowStockCount: number
+  outOfStockCount: number
+}
+
+export interface InventoryListResult {
+  rows: StockRow[]
+  summary: InventorySummary
+}
+
+export interface InventoryMovement {
+  id: string
+  productId: string
+  productName: string
+  type: InventoryMovementType
+  quantityDelta: number
+  stockBefore: number
+  stockAfter: number
+  reason: string | null
+  userName: string | null
+  createdAt: string
+  referenceType: 'SALE' | 'MANUAL' | null
+  referenceId: string | null
+}
+
+export interface InventoryMovementPage {
+  rows: InventoryMovement[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface InventoryMismatch {
+  productId: string
+  name: string
+  stockQty: number
+  ledgerSum: number
+}
+
+export interface InventoryReconcileResult {
+  checked: number
+  mismatches: InventoryMismatch[]
+}
+
+export interface AdjustStockResult {
+  movement: InventoryMovement
+  stockQty: number
+  stockState: StockState
+}
+
 export interface PosApi {
   appInfo(): Promise<Result<AppInfo>>
   onboardingStatus(): Promise<Result<OnboardingStatus>>
@@ -143,4 +216,9 @@ export interface PosApi {
   productsDelete(input: ProductIdInput): Promise<Result<OkResult>>
 
   pickAndImportImage(input?: ImagePickInput): Promise<Result<ImagePickResult>>
+
+  inventoryList(input: InventoryListInput): Promise<Result<InventoryListResult>>
+  inventoryMovements(input: InventoryMovementsInput): Promise<Result<InventoryMovementPage>>
+  inventoryAdjust(input: InventoryAdjustInput): Promise<Result<AdjustStockResult>>
+  inventoryReconcile(): Promise<Result<InventoryReconcileResult>>
 }

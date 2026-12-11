@@ -16,6 +16,7 @@ import { SessionService } from './services/session.service'
 import { AuthService } from './services/auth.service'
 import { CategoryService } from './services/category.service'
 import { ProductService } from './services/product.service'
+import { InventoryService } from './services/inventory.service'
 import { ImageService } from './services/image.service'
 import { ChromiumImageTranscoder } from './services/image.transcoder'
 import { APP_NAME, DB_FILE_NAME } from '../shared/constants'
@@ -259,6 +260,7 @@ if (!gotLock) {
     const images = new ImageService(userData, transcoder)
     const categories = new CategoryService(opened.db, audit)
     const products = new ProductService(opened.db, opened.settings, audit, images)
+    const inventory = new InventoryService(opened.db, audit)
 
     protocol.handle(IMAGE_SCHEME, (request) => {
       let url: URL
@@ -291,6 +293,7 @@ if (!gotLock) {
       categories,
       products,
       images,
+      inventory,
       logger,
       trustedOrigins: trustedOrigins(),
       appVersion: app.getVersion(),

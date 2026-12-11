@@ -82,4 +82,12 @@ export const api = {
 
   pickAndImportImage: (input?: Parameters<typeof window.pos.pickAndImportImage>[0]) =>
     call(() => window.pos.pickAndImportImage(input)),
+
+  inventoryList: (input: Parameters<typeof window.pos.inventoryList>[0]) =>
+    call(() => window.pos.inventoryList(input)),
+  inventoryMovements: (input: Parameters<typeof window.pos.inventoryMovements>[0]) =>
+    call(() => window.pos.inventoryMovements(input)),
+  inventoryAdjust: (input: Parameters<typeof window.pos.inventoryAdjust>[0]) =>
+    call(() => window.pos.inventoryAdjust(input)),
+  inventoryReconcile: () => call(() => window.pos.inventoryReconcile()),
 }

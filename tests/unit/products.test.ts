@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   MAX_STOCK_QUANTITY,
+  UNCATEGORIZED_CATEGORY_ID,
   computeStockState,
   categoryNameError,
   imageFileName,
@@ -15,6 +16,7 @@ import {
 } from '../../src/shared/products'
 import {
   categoryCreateInputSchema,
+  categoryUpdateInputSchema,
   productCreateInputSchema,
   productUpdateInputSchema,
 } from '../../src/shared/schemas'
@@ -167,6 +169,18 @@ describe('product schemas', () => {
 
   it('trims category names', () => {
     expect(categoryCreateInputSchema.parse({ name: '  Coffee ' }).name).toBe('Coffee')
+  })
+
+  it('accepts the fixed Uncategorized id even though it is not RFC 4122', () => {
+    expect(
+      productCreateInputSchema.safeParse({ ...valid, categoryId: UNCATEGORIZED_CATEGORY_ID }).success,
+    ).toBe(true)
+    expect(
+      productCreateInputSchema.safeParse({ ...valid, categoryId: 'not-a-category' }).success,
+    ).toBe(false)
+    expect(
+      categoryUpdateInputSchema.safeParse({ id: UNCATEGORIZED_CATEGORY_ID, name: 'Other' }).success,
+    ).toBe(true)
   })
 })
 

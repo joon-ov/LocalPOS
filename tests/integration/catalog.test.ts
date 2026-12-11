@@ -14,6 +14,7 @@ import { AuthService } from '../../src/main/services/auth.service'
 import { CategoryService } from '../../src/main/services/category.service'
 import { ImageService } from '../../src/main/services/image.service'
 import type { ImageTranscoder } from '../../src/main/services/image.service'
+import { InventoryService } from '../../src/main/services/inventory.service'
 import { ProductService } from '../../src/main/services/product.service'
 import { SessionService } from '../../src/main/services/session.service'
 import { SettingsService } from '../../src/main/services/settings.service'
@@ -131,6 +132,7 @@ beforeEach(() => {
     categories,
     products,
     images,
+    inventory: new InventoryService(db, audit),
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',

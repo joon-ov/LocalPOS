@@ -17,6 +17,7 @@ import { AuthService } from '../../src/main/services/auth.service'
 import { CategoryService } from '../../src/main/services/category.service'
 import { ImageService } from '../../src/main/services/image.service'
 import type { ImageTranscoder } from '../../src/main/services/image.service'
+import { InventoryService } from '../../src/main/services/inventory.service'
 import { ProductService } from '../../src/main/services/product.service'
 import { SessionService } from '../../src/main/services/session.service'
 import { SettingsService } from '../../src/main/services/settings.service'
@@ -103,6 +104,7 @@ beforeEach(() => {
   const images = new ImageService(mkdtempSync(join(tmpdir(), 'pos-ipc-images-')), unusedTranscoder)
   const categories = new CategoryService(db, audit)
   const products = new ProductService(db, settings, audit, images)
+  const inventory = new InventoryService(db, audit)
   context = {
     db,
     settings,
@@ -112,6 +114,7 @@ beforeEach(() => {
     categories,
     products,
     images,
+    inventory,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',
@@ -142,6 +145,10 @@ describe('IPC guard pipeline', () => {
         'categories.setActive',
         'categories.update',
         'images.pickAndImport',
+        'inventory.adjust',
+        'inventory.list',
+        'inventory.movements',
+        'inventory.reconcile',
         'onboarding.createAdmin',
         'onboarding.status',
         'products.create',

@@ -12,9 +12,9 @@ import { Badge } from '../components/ui/Badge'
 import { LockIcon, LogoutIcon } from '../components/ui/icons'
 import { DashboardScreen } from '../screens/DashboardScreen'
 import { ProductsScreen } from '../screens/ProductsScreen'
+import { InventoryScreen } from '../screens/InventoryScreen'
 import {
   HistoryScreen,
-  InventoryScreen,
   ReportsScreen,
   SalesScreen,
   SettingsScreen,

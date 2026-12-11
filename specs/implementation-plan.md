@@ -112,6 +112,8 @@ restarted app always requires login.
 
 ### M3 — Inventory management
 
+**Status:** Complete (2026-12-11) — evidence in `specs/review/m3-report.md`.
+
 **Specs:** `features/05-inventory-management.md`
 **Deliverables**
 - Stock levels screen with low/out-of-stock filters and stock value.
