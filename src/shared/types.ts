@@ -16,6 +16,7 @@ import type {
   ProductSetActiveInput,
   ProductUpdateInput,
   ProductsListInput,
+  SaleFinalizeInput,
   SetupInput,
 } from './schemas'
 import type { AppErrorPayload } from './errors'
@@ -191,6 +192,45 @@ export interface AdjustStockResult {
   stockState: StockState
 }
 
+// ------------------------------------------------------------
+// M4 — sales DTOs (feature 03 §7)
+// ------------------------------------------------------------
+
+/** Store header for the live receipt preview. Logo rendering is deferred. */
+export interface SalesStoreProfile {
+  name: string
+  address: string
+  contact: string
+  tin: string
+  receiptFooter: string
+}
+
+export interface SalesTaxConfig {
+  enabled: boolean
+  /** Basis points (1200 = 12%). */
+  rateBp: number
+  inclusive: boolean
+}
+
+/** Everything the Sales screen needs before it can price an order. */
+export interface SalesContext {
+  store: SalesStoreProfile
+  tax: SalesTaxConfig
+  /** Cashier cap as a percentage; null means unlimited (Manager/Admin). */
+  discountCapPercent: number | null
+}
+
+export interface FinalizeSaleResult {
+  saleId: string
+  receiptNo: string
+  subtotalCentavos: number
+  discountCentavos: number
+  taxCentavos: number
+  totalCentavos: number
+  itemCount: number
+  changeCentavos: number | null
+}
+
 export interface PosApi {
   appInfo(): Promise<Result<AppInfo>>
   onboardingStatus(): Promise<Result<OnboardingStatus>>
@@ -221,4 +261,7 @@ export interface PosApi {
   inventoryMovements(input: InventoryMovementsInput): Promise<Result<InventoryMovementPage>>
   inventoryAdjust(input: InventoryAdjustInput): Promise<Result<AdjustStockResult>>
   inventoryReconcile(): Promise<Result<InventoryReconcileResult>>
+
+  salesContext(): Promise<Result<SalesContext>>
+  salesFinalize(input: SaleFinalizeInput): Promise<Result<FinalizeSaleResult>>
 }

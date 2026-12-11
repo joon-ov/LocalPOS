@@ -19,6 +19,7 @@ import { ImageService } from '../../src/main/services/image.service'
 import type { ImageTranscoder } from '../../src/main/services/image.service'
 import { InventoryService } from '../../src/main/services/inventory.service'
 import { ProductService } from '../../src/main/services/product.service'
+import { SaleService } from '../../src/main/services/sale.service'
 import { SessionService } from '../../src/main/services/session.service'
 import { SettingsService } from '../../src/main/services/settings.service'
 
@@ -105,6 +106,7 @@ beforeEach(() => {
   const categories = new CategoryService(db, audit)
   const products = new ProductService(db, settings, audit, images)
   const inventory = new InventoryService(db, audit)
+  const sales = new SaleService(db, settings, audit)
   context = {
     db,
     settings,
@@ -115,6 +117,7 @@ beforeEach(() => {
     products,
     images,
     inventory,
+    sales,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',
@@ -157,6 +160,8 @@ describe('IPC guard pipeline', () => {
         'products.list',
         'products.setActive',
         'products.update',
+        'sales.context',
+        'sales.finalize',
       ].sort(),
     )
   })

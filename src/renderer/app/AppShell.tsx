@@ -1,26 +1,30 @@
 import { useEffect, useState } from 'react'
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import type { MouseEvent, ReactNode } from 'react'
 import { ROLE_LABELS } from '@shared/constants'
 import type { Permission } from '@shared/permissions'
 import { landingRoute, useSessionStore } from '../stores/session.store'
 import { useAppStore } from '../stores/app.store'
+import { cartCount, useCartStore } from '../stores/cart.store'
 import { api } from '../lib/api'
 import { cn } from '../lib/cn'
 import { SCREEN_TITLES, visibleNavItems } from './navigation'
 import { Badge } from '../components/ui/Badge'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { LockIcon, LogoutIcon } from '../components/ui/icons'
 import { DashboardScreen } from '../screens/DashboardScreen'
+import { SalesScreen } from '../screens/SalesScreen'
 import { ProductsScreen } from '../screens/ProductsScreen'
 import { InventoryScreen } from '../screens/InventoryScreen'
 import {
   HistoryScreen,
   ReportsScreen,
-  SalesScreen,
   SettingsScreen,
   UsersScreen,
 } from '../screens/ModuleScreens'
 import { ChangePasswordScreen } from '../screens/ChangePasswordScreen'
+
+type PendingAction = { kind: 'navigate'; to: string } | { kind: 'logout' } | { kind: 'lock' }
 
 function initials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean)
@@ -45,6 +49,10 @@ export function AppShell() {
   const info = useAppStore((state) => state.info)
   const [now, setNow] = useState(() => new Date())
   const location = useLocation()
+  const navigate = useNavigate()
+  const itemCount = useCartStore((state) => cartCount(state.lines))
+  const clearCart = useCartStore((state) => state.clear)
+  const [pending, setPending] = useState<PendingAction | null>(null)
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000)
@@ -57,8 +65,9 @@ export function AppShell() {
   const navItems = visibleNavItems(session.permissions)
   const title = SCREEN_TITLES[location.pathname] ?? 'POS'
   const clock = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const unfinishedOnSales = location.pathname === '/sales' && itemCount > 0
 
-  async function handleLock(): Promise<void> {
+  async function performLock(): Promise<void> {
     try {
       await api.lock()
     } finally {
@@ -66,12 +75,40 @@ export function AppShell() {
     }
   }
 
-  async function handleLogout(): Promise<void> {
+  async function performLogout(): Promise<void> {
     try {
       await api.logout()
     } finally {
       showLogin(null)
     }
+  }
+
+  /** FR-SALES-18: leaving Sales with items confirms before the cart is dropped. */
+  function handleLock(): void {
+    if (unfinishedOnSales) setPending({ kind: 'lock' })
+    else void performLock()
+  }
+
+  function handleLogout(): void {
+    if (unfinishedOnSales) setPending({ kind: 'logout' })
+    else void performLogout()
+  }
+
+  function handleNavigate(event: MouseEvent<HTMLAnchorElement>, to: string): void {
+    if (to === location.pathname) return
+    if (!unfinishedOnSales) return
+    event.preventDefault()
+    setPending({ kind: 'navigate', to })
+  }
+
+  function confirmPending(): void {
+    const action = pending
+    setPending(null)
+    clearCart()
+    if (!action) return
+    if (action.kind === 'navigate') navigate(action.to)
+    else if (action.kind === 'logout') void performLogout()
+    else void performLock()
   }
 
   return (
@@ -86,7 +123,13 @@ export function AppShell() {
 
         <nav className="mt-5 flex w-full flex-1 flex-col gap-1 px-2" aria-label="Main navigation">
           {navItems.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} title={item.label}>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              title={item.label}
+              onClick={(event) => handleNavigate(event, item.to)}
+            >
               {({ isActive }) => (
                 <span
                   className={cn(
@@ -143,6 +186,7 @@ export function AppShell() {
             <Badge tone="info">{ROLE_LABELS[session.user.role]}</Badge>
             <NavLink
               to="/account/password"
+              onClick={(event) => handleNavigate(event, '/account/password')}
               className="max-w-[12rem] truncate text-sm font-medium text-ink-900 hover:text-brand-700"
               title="Change password"
             >
@@ -231,6 +275,17 @@ export function AppShell() {
           </Routes>
         </main>
       </div>
+
+      <ConfirmDialog
+        open={pending !== null}
+        title="Unfinished order"
+        message="You have an unfinished order. Leaving will clear it."
+        confirmLabel="Leave and clear"
+        cancelLabel="Stay on Sales"
+        tone="danger"
+        onConfirm={confirmPending}
+        onCancel={() => setPending(null)}
+      />
     </div>
   )
 }

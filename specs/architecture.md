@@ -145,7 +145,8 @@ additionally role-checked.
 | `inventory.movements` | `{ productId?, type?, from?, to?, limit, offset }` | movements | Manager+ |
 | `inventory.adjust` | productId, type, quantity, reason | movement + new stock | Manager+ |
 | `inventory.reconcile` | — | per-product `{ stock, ledgerSum, ok }` | Admin |
-| `sales.finalize` | cart lines, discount, method, tendered, reference | `{ saleId, receiptNo }` | any |
+| `sales.context` | — | store receipt profile, tax config, role discount cap | any |
+| `sales.finalize` | cart lines, discount, method, tendered, reference | full `FinalizeSaleResult` | any |
 | `sales.get` | id | full sale + lines + receipt projection | any (own only for Cashier) |
 | `sales.list` | filters + pagination | sale summaries | any (scoped) |
 | `sales.void` | id, reason | voided sale | Manager+ |

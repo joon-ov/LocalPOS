@@ -3,6 +3,7 @@ import type {
   AdjustStockResult,
   AppInfo,
   Category,
+  FinalizeSaleResult,
   ImagePickResult,
   InventoryListResult,
   InventoryMovementPage,
@@ -12,6 +13,7 @@ import type {
   PosApi,
   Product,
   Result,
+  SalesContext,
   Session,
   SessionEvent,
 } from '../shared/types'
@@ -31,6 +33,7 @@ import type {
   ProductSetActiveInput,
   ProductUpdateInput,
   ProductsListInput,
+  SaleFinalizeInput,
   SetupInput,
 } from '../shared/schemas'
 
@@ -88,6 +91,9 @@ const api: PosApi = {
     ipcRenderer.invoke('inventory.adjust', input),
   inventoryReconcile: (): Promise<Result<InventoryReconcileResult>> =>
     ipcRenderer.invoke('inventory.reconcile'),
+  salesContext: (): Promise<Result<SalesContext>> => ipcRenderer.invoke('sales.context'),
+  salesFinalize: (input: SaleFinalizeInput): Promise<Result<FinalizeSaleResult>> =>
+    ipcRenderer.invoke('sales.finalize', input),
 }
 
 contextBridge.exposeInMainWorld('pos', Object.freeze(api))

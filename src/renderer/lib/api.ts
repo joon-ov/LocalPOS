@@ -90,4 +90,8 @@ export const api = {
   inventoryAdjust: (input: Parameters<typeof window.pos.inventoryAdjust>[0]) =>
     call(() => window.pos.inventoryAdjust(input)),
   inventoryReconcile: () => call(() => window.pos.inventoryReconcile()),
+
+  salesContext: () => call(() => window.pos.salesContext()),
+  salesFinalize: (input: Parameters<typeof window.pos.salesFinalize>[0]) =>
+    call(() => window.pos.salesFinalize(input)),
 }

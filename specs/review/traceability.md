@@ -73,12 +73,27 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-INV-11 | Cashiers cannot access Inventory; IPC returns `FORBIDDEN` | `inventory.test.ts` “blocks cashiers from every inventory channel” + Manager reconcile denial; `inventory.spec.ts` nav + deep link | I/E | Pass |
 | AC-INV-12 | Adjustments appear in the audit log with reason and actor | `inventory.test.ts` “adds stock with one movement, the new balance and an audit row” (`STOCK_ADJUSTED`) | I | Pass |
 | AC-INV-13 | Stock-level and dashboard low-stock counts agree after each adjustment | `inventory.test.ts` summary assertions; shared `computeStockState` in `src/shared/products.ts` | U/I | Pass |
-| AC-SALES-01/02 | Locked three columns, payment below cart, receipt always visible | `ui.sales-three-column-layout` | E | Spec |
-| AC-SALES-11 | Sale decrements stock exactly once | `sales.stock-decrement-per-line` | I | Spec |
-| AC-SALES-13 | Overselling blocked atomically | `sales.insufficient-stock-writes-nothing` | I | Spec |
-| AC-SALES-14 | Stale cart blocked | `sales.cart-stale-rejected` | I | Spec |
-| AC-SALES-15 | No duplicate sale on double submit | `sales.finalize-is-idempotent` | I/E | Spec |
-| AC-SALES-21 | Layout holds at min and large sizes | `ui.layout-at-1180-and-1920` | E | Spec |
+| AC-SALES-01/02 | Locked three columns, payment below cart, receipt always visible | `sales.spec.ts` “completes a cash sale…” `expectLockedColumns` (region order, 392/360 px widths, payment directly under the cart); DRAFT → PAID receipt assertions | E | Pass |
+| AC-SALES-03 | Click adds 1; clicking again increments one line | `cart.test.ts` “increments an existing line instead of creating a duplicate”; `sales.spec.ts` two clicks → one line at quantity 2 | U/E | Pass |
+| AC-SALES-04 | `+` stops at stock, `−` stops at 1, trash undo restores | `cart.test.ts` quantity-control/remove/restore tests; `sales.spec.ts` stepper 1 → 2 → 1 and remove → Undo | U/E | Pass |
+| AC-SALES-05 | A typed quantity updates every total and preview immediately | `sales.spec.ts` typed 2 → 3 (₱459.20) → 2 (₱324.80); `cart.test.ts` `commitQuantityText` | U/E | Pass |
+| AC-SALES-06 | Empty cart state shows and Complete Sale is disabled | `sales.spec.ts` disabled button on the empty cart + empty state after New Sale | E | Pass |
+| AC-SALES-07 | Totals match the shared pricing module for every discount mode | `pricing.test.ts` (22 tests), `cart.test.ts` totals, `sales.test.ts` percent/fixed/fixed-above-subtotal | U/I | Pass |
+| AC-SALES-08 | Cashier blocked above the cap; Manager allowed | `sales.test.ts` “blocks a cashier above the cap but allows a manager”, “uses the configured cap”; `sales.spec.ts` 15% blocked / 5% applied | I/E | Pass |
+| AC-SALES-09 | Cash below total refused; exact change shown | `sales.test.ts` “rejects cash below the total without writing anything”; `pricing.test.ts` change; `sales.spec.ts` ₱75.20 | U/I/E | Pass |
+| AC-SALES-10 | All four methods complete and appear on the receipt with PAID | `sales.test.ts` cash + GCASH/MAYA/CARD tests; `sales.spec.ts` cash receipt PAID | I/E | Pass |
+| AC-SALES-11 | Sale decrements stock exactly once and ledgers one `SALE` per line | `sales.test.ts` “writes the sale, snapshots lines, deducts stock, ledgers and audits atomically” | I | Pass |
+| AC-SALES-12 | Untracked products change no stock and write no movement | `sales.test.ts` “does not deduct or ledger untracked products” | I | Pass |
+| AC-SALES-13 | Overselling blocked atomically | `sales.test.ts` “rejects a line above the available stock…”, “reports an out-of-stock product” | I | Pass |
+| AC-SALES-14 | Price change or archive after add blocks finalize with `CART_STALE` | `sales.test.ts` “rejects a sale when the price changed…”, “rejects archived products and unknown products” | I | Pass |
+| AC-SALES-15 | Double-clicking Complete Sale creates one sale and one receipt | `sales.spec.ts` `dblclick()` then `INV-…-0001` and a post-close `SELECT COUNT(*) FROM sales` = 1 | E | Pass |
+| AC-SALES-16 | Success clears the cart and shows receipt number and change | `sales.spec.ts` success dialog + New Sale → empty cart, PAID receipt retained | E | Pass |
+| AC-SALES-17 | A failed sale preserves the cart and shows an actionable error | `sales.test.ts` rejection paths assert zero writes; `sales.spec.ts` over-cap discount keeps the order; renderer clears only in the success branch | I/E | Pass |
+| AC-SALES-18 | Keyboard `F2`, `F4`, `Enter`, `Esc` behave as specified | `sales.spec.ts` F2 search focus, F4 cash focus, Enter-in-search adds, Esc closes the discount dialog | E | Pass |
+| AC-SALES-19 | Leaving or logging out with items prompts for confirmation | `sales.spec.ts` “Unfinished order” dialog + Stay on Sales keeps the cart; `AppShell` guard covers nav, logout and lock | E | Pass |
+| AC-SALES-20 | No sale can complete without at least one line | `sales.test.ts` (unit) empty-items schema rejection; `sales.spec.ts` Complete Sale disabled on an empty cart | U/E | Pass |
+| AC-SALES-21 | Layout holds at 1180×720 and 1920×1080 with no horizontal scroll | `sales.spec.ts` `expectLockedColumns` at 1180×720 content size and 1920-wide (content height clamped by the test display), including no page overflow | E | Pass |
+| AC-SALES-22 | No hardware, printer, scanner or payment-gateway call anywhere | Static scan for `serialport`, `usb`, `escpos`, `webContents.print`, `window.print`, `fetch`/`net`; payment is recorded manually | M | Pass |
 | AC-PAY-02/03 | Cash validation and exact change | `payments.cash-boundaries`, `payments.change-exact` | U/I | Spec |
 | AC-PAY-10 | No gateway/device path | `compliance.no-network-apis`, `compliance.no-print-apis` | I/M | Spec |
 | AC-RCPT-04 | Receipts use immutable snapshots | `receipt.snapshot-survives-product-edit` | I | Spec |
@@ -100,7 +115,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | NFR-03 | Cold start ≤ 3 s | Minimal main-process work, bundled assets | E2E launch measurement |
 | NFR-04 | 30-day report ≤ 500 ms | Indexes, date-bounded SQL | Seeded 20k-sale benchmark |
 | NFR-05 | 100k sales / 5k products | Schema + indexes | Synthetic dataset test in M9 |
-| NFR-06 | Crash safety | `BEGIN IMMEDIATE` + WAL | Simulated kill test in M4 |
+| NFR-06 | Crash safety | `BEGIN IMMEDIATE` + WAL | Failed-finalize rejection tests write nothing (M4); process-kill simulation in M9 |
 | NFR-07 | Durable backup | `db.backup()` + manifest checksum | Backup/restore round-trip |
 | NFR-08 | Security | scrypt, sandbox, no secrets in DTOs/logs | Unit + DTO leakage tests |
 | NFR-09 | Accessibility | Tokens, focus rings, labels | Manual checklist + axe scan |
@@ -146,7 +161,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | M1 | 13 | 13 | 0 | **Complete** (2026-12-10) — see `specs/review/m1-report.md` |
 | M2 | 12 | 12 | 0 | **Complete** (2026-12-10) — see `specs/review/m2-report.md`; Sales-grid clauses of AC-PROD-01/06 deferred to M4 |
 | M3 | 13 | 13 | 0 | **Complete** (2026-12-11) — see `specs/review/m3-report.md` |
-| M4 | 22 | — | — | |
+| M4 | 22 | 22 | 0 | **Complete** (2026-12-11) — see `specs/review/m4-report.md` |
 | M5 | 23 (payments + receipt) | — | — | |
 | M6 | 14 | — | — | |
 | M7 | 22 (dashboard + reports) | — | — | |

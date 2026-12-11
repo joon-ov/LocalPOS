@@ -1,6 +1,17 @@
 import { z } from 'zod'
 import { MAX_MONEY_CENTAVOS } from './money'
-import { ADJUSTMENT_TYPES, INVENTORY_MOVEMENT_TYPES } from './constants'
+import {
+  ADJUSTMENT_TYPES,
+  DISCOUNT_TYPES,
+  INVENTORY_MOVEMENT_TYPES,
+  PAYMENT_METHODS,
+} from './constants'
+import {
+  MAX_CART_LINES,
+  MAX_LINE_QUANTITY,
+  MAX_PAYMENT_REFERENCE_LENGTH,
+  paymentReferenceError,
+} from './sales'
 import {
   MOVEMENT_PAGE_SIZE,
   MOVEMENT_REASON_MAX_LENGTH,
@@ -301,6 +312,119 @@ export const inventoryAdjustInputSchema = z
       })
     }
   })
+
+// ------------------------------------------------------------
+// M4 — sales
+// ------------------------------------------------------------
+
+const saleLineInputSchema = z.object({
+  productId: z.string().uuid(),
+  quantity: z
+    .number()
+    .int('Enter a whole number.')
+    .min(1, 'Enter a quantity of at least 1.')
+    .max(MAX_LINE_QUANTITY, `Sell at most ${MAX_LINE_QUANTITY} units per line.`),
+})
+
+/** Unique product lines only; duplicates mean the client built the cart wrong. */
+const saleItemsInputSchema = z
+  .array(saleLineInputSchema)
+  .min(1, 'Add at least one product.')
+  .max(MAX_CART_LINES, `An order can hold at most ${MAX_CART_LINES} products.`)
+  .superRefine((items, ctx) => {
+    const seen = new Set<string>()
+    items.forEach((item, index) => {
+      if (seen.has(item.productId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [index, 'productId'],
+          message: 'This product is already in the cart.',
+        })
+      }
+      seen.add(item.productId)
+    })
+  })
+
+export const saleDiscountInputSchema = z
+  .object({
+    type: z.enum(DISCOUNT_TYPES),
+    value: z
+      .number()
+      .int('Enter a whole discount.')
+      .min(0, 'The discount cannot be negative.')
+      .max(MAX_MONEY_CENTAVOS, 'That discount is too high.'),
+  })
+  .superRefine((discount, ctx) => {
+    if (discount.type === 'NONE' && discount.value !== 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['value'],
+        message: 'Choose a discount type.',
+      })
+    }
+    if (discount.type === 'PERCENT' && discount.value > 10_000) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['value'],
+        message: 'Enter a percentage between 0 and 100.',
+      })
+    }
+  })
+
+export const saleExpectedTotalsSchema = z.object({
+  subtotalCentavos: z.number().int().min(0),
+  discountCentavos: z.number().int().min(0),
+  taxCentavos: z.number().int().min(0),
+  totalCentavos: z.number().int().min(0),
+})
+
+export const salePaymentInputSchema = z
+  .object({
+    method: z.enum(PAYMENT_METHODS),
+    amountTenderedCentavos: z
+      .number()
+      .int('Enter a whole amount.')
+      .min(0, 'The amount cannot be negative.')
+      .max(MAX_MONEY_CENTAVOS, 'That amount is too high.')
+      .optional(),
+    reference: z
+      .string()
+      .trim()
+      .max(
+        MAX_PAYMENT_REFERENCE_LENGTH,
+        `Use at most ${MAX_PAYMENT_REFERENCE_LENGTH} characters.`,
+      )
+      .optional(),
+  })
+  .superRefine((payment, ctx) => {
+    if (payment.method === 'CASH' && payment.amountTenderedCentavos === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['amountTenderedCentavos'],
+        message: 'Enter the amount tendered.',
+      })
+    }
+    if (payment.reference) {
+      const issue = paymentReferenceError(payment.reference)
+      if (issue) {
+        ctx.addIssue({ code: 'custom', path: ['reference'], message: issue })
+      }
+    }
+  })
+
+/** Finalize sends identifiers and expectations only; main recomputes prices. */
+export const saleFinalizeInputSchema = z.object({
+  items: saleItemsInputSchema,
+  discount: saleDiscountInputSchema.default({ type: 'NONE', value: 0 }),
+  expected: saleExpectedTotalsSchema,
+  payment: salePaymentInputSchema,
+})
+
+export type SaleLineInput = z.infer<typeof saleLineInputSchema>
+export type SaleDiscountInput = z.infer<typeof saleDiscountInputSchema>
+export type SaleExpectedTotals = z.infer<typeof saleExpectedTotalsSchema>
+export type SalePaymentInput = z.infer<typeof salePaymentInputSchema>
+export type SaleFinalizeInput = z.infer<typeof saleFinalizeInputSchema>
 
 export type CategoryCreateInput = z.infer<typeof categoryCreateInputSchema>
 export type CategoryUpdateInput = z.infer<typeof categoryUpdateInputSchema>

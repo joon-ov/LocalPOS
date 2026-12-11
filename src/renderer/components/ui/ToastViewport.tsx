@@ -24,14 +24,28 @@ export function ToastViewport() {
           )}
         >
           <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => dismiss(toast.id)}
-            aria-label="Dismiss notification"
-            className="text-ink-400 hover:text-ink-900"
-          >
-            ×
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {toast.action ? (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.action?.onAct()
+                  dismiss(toast.id)
+                }}
+                className="rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-brand-700 underline-offset-2 hover:bg-brand-50 hover:underline"
+              >
+                {toast.action.label}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => dismiss(toast.id)}
+              aria-label="Dismiss notification"
+              className="text-ink-400 hover:text-ink-900"
+            >
+              ×
+            </button>
+          </div>
         </div>
       ))}
     </div>

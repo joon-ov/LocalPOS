@@ -136,6 +136,9 @@ restarted app always requires login.
 
 ### M4 — Sales core: cart, pricing, finalize (no receipt export yet)
 
+**Status:** Complete (2026-12-11) — evidence in `specs/review/m4-report.md`. Process-kill and
+synthetic-dataset stress fixtures are carried into M9 hardening.
+
 **Specs:** `features/03-sales-pos-interface.md`, `architecture.md §6–§7`
 **Deliverables**
 - `shared/pricing.ts` + `shared/money.ts` with exhaustive tests.

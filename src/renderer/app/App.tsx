@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { HashRouter } from 'react-router-dom'
 import { useAppStore } from '../stores/app.store'
+import { useCartStore } from '../stores/cart.store'
 import { landingRoute, useSessionStore } from '../stores/session.store'
 import { api, isBridgeAvailable } from '../lib/api'
 import { Spinner } from '../components/ui/Spinner'
@@ -23,6 +24,11 @@ export function App() {
   const phase = useSessionStore((state) => state.phase)
   const session = useSessionStore((state) => state.session)
   const [fatal, setFatal] = useState<string | null>(null)
+
+  // The cart is memory-only (FR-SALES-19): a forced end of the session drops it.
+  useEffect(() => {
+    if (phase !== 'authenticated') useCartStore.getState().clear()
+  }, [phase])
 
   useEffect(() => {
     let cancelled = false

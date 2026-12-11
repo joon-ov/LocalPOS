@@ -7,6 +7,7 @@ import type { AppInfo, OkResult, OnboardingStatus, Session } from '../../shared/
 import type { IpcContext } from './context'
 import { registerCatalogIpc } from './catalog'
 import { registerInventoryIpc } from './inventory'
+import { registerSalesIpc } from './sales'
 import { registerHandler } from './guard'
 
 /**
@@ -16,6 +17,7 @@ import { registerHandler } from './guard'
 export function registerIpc(context: IpcContext): void {
   registerCatalogIpc(context)
   registerInventoryIpc(context)
+  registerSalesIpc(context)
 
   registerHandler<void, AppInfo>(
     'app.info',
