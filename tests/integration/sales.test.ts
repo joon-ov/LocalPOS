@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDatabase } from '../../src/main/db/connection'
 import type { DatabasePort } from '../../src/main/db/port'
 import { migrate } from '../../src/main/db/migrate'
@@ -416,7 +416,7 @@ describe('finalizing a cash sale', () => {
 
     expect(error.code).toBe('VALIDATION_ERROR')
     expect(error.fields?.['payment.amountTenderedCentavos']).toBe(
-      'Cash tendered must cover the total.',
+      'Amount is ₱0.01 short of the total.',
     )
     expect(saleCount()).toBe(0)
     expect(stockQty(product.id)).toBe(5)
@@ -956,5 +956,178 @@ describe('receipt numbering', () => {
     expect(one.receiptNo).toBe(formatReceiptNo(day, 1))
     expect(two.receiptNo).toBe(formatReceiptNo(day, 2))
     expect(one.receiptNo).not.toBe(two.receiptNo)
+  })
+})
+
+describe('sales.get and the receipt projection', () => {
+  function sealedSale(actor: SaleActor = ADMIN, reference: string | null = null) {
+    const product = createProduct({ priceCentavos: 10_000, initialStock: 5 })
+    const result = sales.finalize(
+      {
+        items: [{ productId: product.id, quantity: 2 }],
+        discount: noDiscount(),
+        expected: {
+          subtotalCentavos: 20_000,
+          discountCentavos: 0,
+          taxCentavos: 2_400,
+          totalCentavos: 22_400,
+        },
+        payment:
+          reference === null
+            ? { method: 'CASH', amountTenderedCentavos: 25_000 }
+            : { method: 'GCASH', reference },
+      },
+      actor,
+    )
+    return { product, result }
+  }
+
+  it('returns the sale, its items and the receipt projection', () => {
+    const { product, result } = sealedSale(ADMIN, 'GC-1234')
+    const detail = sales.get(result.saleId, ADMIN)
+
+    expect(detail).toMatchObject({
+      id: result.saleId,
+      receiptNo: result.receiptNo,
+      status: 'COMPLETED',
+      cashierName: 'Ana Admin',
+      subtotalCentavos: 20_000,
+      discountCentavos: 0,
+      taxCentavos: 2_400,
+      totalCentavos: 22_400,
+      itemCount: 2,
+      paymentMethod: 'GCASH',
+      amountTenderedCentavos: null,
+      changeCentavos: null,
+      paymentReference: 'GC-1234',
+      void: null,
+    })
+    expect(detail.items).toEqual([
+      {
+        productId: product.id,
+        name: 'Iced Latte',
+        sku: 'SKU-001',
+        quantity: 2,
+        unitPriceCentavos: 10_000,
+        lineTotalCentavos: 20_000,
+        position: 1,
+      },
+    ])
+
+    expect(detail.receipt.status).toBe('PAID')
+    expect(detail.receipt.receiptNo).toBe(result.receiptNo)
+    expect(detail.receipt.store).toMatchObject({ name: 'My Store' })
+    expect(detail.receipt.totals).toMatchObject({
+      subtotalCentavos: 20_000,
+      taxRateBp: 1200,
+      taxInclusive: false,
+      totalCentavos: 22_400,
+    })
+    expect(detail.receipt.payment).toMatchObject({
+      method: 'GCASH',
+      methodLabel: 'GCash',
+      reference: 'GC-1234',
+    })
+    expect(detail.receipt.items).toHaveLength(1)
+    expect(detail.receipt.footer).toBe('Thank you for your purchase!')
+    // `receipt()` is the same projection, not a second source.
+    expect(sales.receipt(result.saleId, ADMIN)).toEqual(detail.receipt)
+  })
+
+  it('renders only immutable snapshots after the product is renamed and repriced', () => {
+    const { product, result } = sealedSale()
+    products.update(
+      {
+        id: product.id,
+        name: 'Renamed Latte',
+        sku: 'SKU-999',
+        categoryId: UNCATEGORIZED_CATEGORY_ID,
+        priceCentavos: 99_000,
+        costCentavos: 4_000,
+        lowStockThreshold: 5,
+        trackInventory: true,
+        isActive: true,
+      },
+      ACTOR,
+    )
+
+    const detail = sales.get(result.saleId, ADMIN)
+    expect(detail.items[0]).toMatchObject({
+      name: 'Iced Latte',
+      sku: 'SKU-001',
+      unitPriceCentavos: 10_000,
+      lineTotalCentavos: 20_000,
+    })
+    expect(detail.receipt.items[0]).toMatchObject({
+      name: 'Iced Latte',
+      sku: 'SKU-001',
+      unitPriceCentavos: 10_000,
+    })
+    expect(detail.totalCentavos).toBe(22_400)
+  })
+
+  it('projects a voided sale with its attribution and full name', () => {
+    const { result } = sealedSale(ADMIN, 'GC-7777')
+    db.prepare('UPDATE users SET full_name = ? WHERE id = ?').run('Mia Manager', MANAGER.id)
+    db.prepare(
+      `UPDATE sales
+          SET status = 'VOIDED', void_reason = 'Customer changed their mind',
+              voided_by = ?, voided_at = ?
+        WHERE id = ?`,
+    ).run(MANAGER.id, '2026-12-14T10:00:00.000Z', result.saleId)
+
+    const detail = sales.get(result.saleId, ADMIN)
+    expect(detail.status).toBe('VOIDED')
+    expect(detail.receipt.status).toBe('VOIDED')
+    expect(detail.void).toEqual({
+      reason: 'Customer changed their mind',
+      byName: 'Mia Manager',
+      at: '2026-12-14T10:00:00.000Z',
+    })
+    // Amounts survive a void unchanged.
+    expect(detail.totalCentavos).toBe(22_400)
+    expect(detail.receipt.totals.totalCentavos).toBe(22_400)
+  })
+
+  it('scopes a Cashier to their own sale and denies other cashiers', () => {
+    const { result } = sealedSale(CASHIER)
+    expect(sales.get(result.saleId, CASHIER).receiptNo).toBe(result.receiptNo)
+    expect(sales.get(result.saleId, MANAGER).receiptNo).toBe(result.receiptNo)
+    expect(sales.get(result.saleId, ADMIN).receiptNo).toBe(result.receiptNo)
+
+    const otherCashier: SaleActor = {
+      id: 'u-cashier-2',
+      username: 'cashier2',
+      fullName: 'Nina Cashier',
+      role: 'CASHIER',
+    }
+    insertUser(otherCashier.id, 'CASHIER')
+
+    const error = capture(() => sales.get(result.saleId, otherCashier))
+    expect(error.code).toBe('FORBIDDEN')
+    expect(error.message).toBe('You do not have permission to view that receipt.')
+  })
+
+  it('denies a Cashier access to their own sale from an earlier local day', () => {
+    const { result } = sealedSale(CASHIER)
+    try {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date(Date.now() + 24 * 60 * 60 * 1000))
+      const error = capture(() => sales.get(result.saleId, CASHIER))
+      expect(error.code).toBe('FORBIDDEN')
+    } finally {
+      vi.useRealTimers()
+    }
+
+    // A manager may still read it.
+    expect(sales.get(result.saleId, MANAGER).receiptNo).toBe(result.receiptNo)
+  })
+
+  it('reports NOT_FOUND for an unknown sale before checking permission', () => {
+    const error = capture(() =>
+      sales.get('00000000-0000-4000-8000-000000000000', CASHIER),
+    )
+    expect(error.code).toBe('NOT_FOUND')
+    expect(error.message).toBe('Receipt not found.')
   })
 })

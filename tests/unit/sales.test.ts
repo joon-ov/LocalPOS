@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CASH_MISSING_MESSAGE,
+  CASH_TOO_LARGE_MESSAGE,
   MAX_LINE_QUANTITY,
   MAX_PAYMENT_REFERENCE_LENGTH,
+  cashShortfallMessage,
   formatReceiptNo,
   lineLimitMessage,
   lineQuantityCap,
@@ -12,6 +15,7 @@ import {
   receiptDayKey,
 } from '../../src/shared/sales'
 import { saleFinalizeInputSchema } from '../../src/shared/schemas'
+import { MAX_MONEY_CENTAVOS } from '../../src/shared/money'
 
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111'
 const OTHER_PRODUCT_ID = '22222222-2222-4222-8222-222222222222'
@@ -92,12 +96,27 @@ describe('payment references', () => {
     expect(paymentReferenceError('GCash ref. 1234 5678 9012')).toBeNull()
     expect(paymentReferenceError('x'.repeat(MAX_PAYMENT_REFERENCE_LENGTH))).toBeNull()
     expect(paymentReferenceError('x'.repeat(MAX_PAYMENT_REFERENCE_LENGTH + 1))).toBe(
-      `Use at most ${MAX_PAYMENT_REFERENCE_LENGTH} characters.`,
+      `Reference must be ${MAX_PAYMENT_REFERENCE_LENGTH} characters or fewer.`,
     )
     expect(paymentReferenceError('line\nbreak')).toBe(
-      'Use letters, numbers and ordinary symbols only.',
+      'Use letters, numbers and standard symbols only.',
     )
-    expect(paymentReferenceError('₱100')).toBe('Use letters, numbers and ordinary symbols only.')
+    expect(paymentReferenceError('₱100')).toBe('Use letters, numbers and standard symbols only.')
+  })
+})
+
+describe('cash payment messages', () => {
+  it('describes the exact shortfall in pesos', () => {
+    expect(cashShortfallMessage(20_000, 13_600)).toBe(
+      'Amount is ₱64.00 short of the total.',
+    )
+    expect(cashShortfallMessage(11_201, 11_200)).toBe('Amount is ₱0.01 short of the total.')
+    expect(cashShortfallMessage(100, 0)).toBe('Amount is ₱1.00 short of the total.')
+  })
+
+  it('exports the approved missing and too-large copy', () => {
+    expect(CASH_MISSING_MESSAGE).toBe('Enter the amount the customer gave.')
+    expect(CASH_TOO_LARGE_MESSAGE).toBe('That amount looks too large. Check the entry.')
   })
 })
 
@@ -153,12 +172,14 @@ describe('sale finalize contract', () => {
   })
 
   it('requires a tendered amount for cash and validates non-cash references', () => {
-    expect(
-      saleFinalizeInputSchema.safeParse({
-        ...validSale(),
-        payment: { method: 'CASH' },
-      }).success,
-    ).toBe(false)
+    const missingCash = saleFinalizeInputSchema.safeParse({
+      ...validSale(),
+      payment: { method: 'CASH' },
+    })
+    expect(missingCash.success).toBe(false)
+    if (!missingCash.success) {
+      expect(missingCash.error.issues[0]?.message).toBe(CASH_MISSING_MESSAGE)
+    }
 
     expect(
       saleFinalizeInputSchema.safeParse({
@@ -180,5 +201,33 @@ describe('sale finalize contract', () => {
         payment: { method: 'GCASH', reference: '  REF-1234  ' },
       }).success,
     ).toBe(true)
+  })
+
+  it('caps cash above the maximum money value with the approved copy', () => {
+    const tooLarge = saleFinalizeInputSchema.safeParse({
+      ...validSale(),
+      payment: { method: 'CASH', amountTenderedCentavos: MAX_MONEY_CENTAVOS + 1 },
+    })
+    expect(tooLarge.success).toBe(false)
+    if (!tooLarge.success) {
+      expect(tooLarge.error.issues[0]?.message).toBe(CASH_TOO_LARGE_MESSAGE)
+    }
+    expect(
+      saleFinalizeInputSchema.safeParse({
+        ...validSale(),
+        payment: { method: 'CASH', amountTenderedCentavos: MAX_MONEY_CENTAVOS },
+      }).success,
+    ).toBe(true)
+  })
+
+  it('accepts a non-cash payment with no reference (OQ-24)', () => {
+    for (const method of ['GCASH', 'MAYA', 'CARD'] as const) {
+      expect(
+        saleFinalizeInputSchema.safeParse({
+          ...validSale(),
+          payment: { method },
+        }).success,
+      ).toBe(true)
+    }
   })
 })

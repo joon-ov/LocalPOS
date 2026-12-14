@@ -19,6 +19,7 @@ import { ImageService } from '../../src/main/services/image.service'
 import type { ImageTranscoder } from '../../src/main/services/image.service'
 import { InventoryService } from '../../src/main/services/inventory.service'
 import { ProductService } from '../../src/main/services/product.service'
+import { ReceiptExportService } from '../../src/main/services/receipt.service'
 import { SaleService } from '../../src/main/services/sale.service'
 import { SessionService } from '../../src/main/services/session.service'
 import { SettingsService } from '../../src/main/services/settings.service'
@@ -107,6 +108,13 @@ beforeEach(() => {
   const products = new ProductService(db, settings, audit, images)
   const inventory = new InventoryService(db, audit)
   const sales = new SaleService(db, settings, audit)
+  const receipts = new ReceiptExportService({
+    sales,
+    renderer: { render: async () => {} },
+    chooseSavePath: async () => null,
+    showItemInFolder: () => {},
+    logger,
+  })
   context = {
     db,
     settings,
@@ -118,6 +126,7 @@ beforeEach(() => {
     images,
     inventory,
     sales,
+    receipts,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',
@@ -160,8 +169,11 @@ describe('IPC guard pipeline', () => {
         'products.list',
         'products.setActive',
         'products.update',
+        'receipt.export',
+        'receipt.showInFolder',
         'sales.context',
         'sales.finalize',
+        'sales.get',
       ].sort(),
     )
   })

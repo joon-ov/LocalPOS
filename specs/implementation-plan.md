@@ -1,6 +1,6 @@
 # Implementation Plan — POS System
 
-**Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Version:** 1.1 · **Status:** Approved (M0–M5 complete; M6 next)
 **Rule:** one module at a time; a milestone does not start until the previous one's exit criteria pass.
 
 ---
@@ -166,21 +166,33 @@ case; no path writes a sale without items.
 
 ### M5 — Payment recording and digital receipt
 
-**Specs:** `features/06-payment-management.md`, `features/07-digital-receipt.md`
+**Status:** Complete (2026-12-14) — evidence in `specs/review/m5-report.md`. Retention of the
+history-row field for AC-PAY-07, AC-PAY-08, AC-PAY-09 and the end-to-end voided receipt
+(AC-RCPT-05) is tracked for M6/M7 and not claimed here.
+
+**Specs:** `features/06-payment-management.md`, `features/07-digital-receipt.md` (both v1.1)
 **Deliverables**
 - Four method tiles with method-specific fields; tendered/change validation and quick amounts.
-- Reference number capture and display.
-- Receipt component shared by preview, final view, and export; PAID/DRAFT/VOIDED states.
-- Receipt retrieval by sale id; PDF/PNG export via save dialog (no print dialog).
-- Payment method/status on receipts and in history rows.
+- Reference number capture and display (optional for GCash/Maya/Card).
+- Receipt component shared by preview, final view, and the hidden export window; PAID/DRAFT/VOIDED
+  states and void attribution.
+- Receipt retrieval by sale id; PDF/PNG export via save dialog (no print dialog) plus a
+  "Show in folder" action restricted to paths the export service wrote.
+- Payment method/status on receipts; a draft receipt before finalize.
 
 **Tests**
-- Integration: cash below total rejected; change computed exactly; reference trimmed/limited;
-  every method persists and round-trips.
-- E2E: one sale per method; PDF export writes a file and no print dialog appears.
+- Unit: receipt DTO/draft builder, status mapping, filename, tax/discount labels, visibility matrix,
+  strict IPC schemas (`tests/unit/receipt.test.ts`).
+- Integration: cash below total rejected with exact shortfall; change computed exactly; reference
+  trimmed/rejected above 40 chars; every method persists and round-trips; snapshot immutability;
+  Cashier own/current-day scoping; export path allowlist (`tests/integration/sales.test.ts`,
+  `tests/integration/receipt.test.ts`).
+- E2E: one sale per method; real PDF/PNG files written; 20-line receipt scrolls with pinned totals
+  (`tests/e2e/receipt.spec.ts`).
 
 **Exit criteria:** each method produces a correct receipt with method, status, and reference when
-applicable.
+applicable; exports are digital files with no print dialog. **Met** — see the M5 report for the
+deferred criteria.
 
 **Estimate:** 1.5 days.
 
@@ -350,3 +362,4 @@ Each requires a constitution amendment and a new spec cycle.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial plan for review |
+| 1.1 | 2026-12-14 | M5 marked Complete with `specs/review/m5-report.md`; plan status advanced to M0–M5 complete, M6 next. Deferred ACs (AC-PAY-07 history row, AC-PAY-08, AC-PAY-09, AC-RCPT-05 end-to-end) remain tracked for M6/M7. |

@@ -24,13 +24,13 @@ Each specification follows the same template so it can be reviewed, tested and t
 
 | # | Module | Requirement | Spec | FR | AC | Milestone | Status |
 |---|---|---|---|---:|---:|---|---|
-| 01 | Login & Authentication | R-01 | [01-login-authentication.md](01-login-authentication.md) | 17 | 13 | M1 | Proposed |
+| 01 | Login & Authentication | R-01 | [01-login-authentication.md](01-login-authentication.md) | 17 | 13 | M1 | Implemented |
 | 02 | Dashboard | R-02 | [02-dashboard.md](02-dashboard.md) | 10 | 9 | M7 | Proposed |
-| 03 | Sales / POS Interface | R-03 | [03-sales-pos-interface.md](03-sales-pos-interface.md) | 39 | 22 | M4 | Proposed |
-| 04 | Product Management | R-04 | [04-product-management.md](04-product-management.md) | 15 | 12 | M2 | Proposed |
-| 05 | Inventory Management | R-05 | [05-inventory-management.md](05-inventory-management.md) | 16 | 13 | M3 | Proposed |
-| 06 | Payment Management | R-06 | [06-payment-management.md](06-payment-management.md) | 14 | 11 | M5 | Proposed |
-| 07 | Digital Receipt | R-07 | [07-digital-receipt.md](07-digital-receipt.md) | 17 | 12 | M5 | Proposed |
+| 03 | Sales / POS Interface | R-03 | [03-sales-pos-interface.md](03-sales-pos-interface.md) | 39 | 22 | M4 | Implemented |
+| 04 | Product Management | R-04 | [04-product-management.md](04-product-management.md) | 15 | 12 | M2 | Implemented |
+| 05 | Inventory Management | R-05 | [05-inventory-management.md](05-inventory-management.md) | 16 | 13 | M3 | Implemented |
+| 06 | Payment Management | R-06 | [06-payment-management.md](06-payment-management.md) | 14 | 11 | M5 | Implemented |
+| 07 | Digital Receipt | R-07 | [07-digital-receipt.md](07-digital-receipt.md) | 17 | 12 | M5 | Implemented (history view M6) |
 | 08 | Sales History | R-08 | [08-sales-history.md](08-sales-history.md) | 18 | 14 | M6 | Proposed |
 | 09 | Reports & Analytics | R-09 | [09-reports-analytics.md](09-reports-analytics.md) | 17 | 13 | M7 | Proposed |
 | 10 | User Management | R-10 | [10-user-management.md](10-user-management.md) | 15 | 12 | M8 | Proposed |

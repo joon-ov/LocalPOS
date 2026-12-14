@@ -13,12 +13,15 @@ import {
   restoreLine,
 } from '@shared/cart'
 import type { CartLine, ReconcileResult } from '@shared/cart'
+import type { ReceiptDTO } from '@shared/receipt'
 import type { FinalizeSaleResult, Product } from '@shared/types'
 import { toast } from './toast.store'
 
 /** Immutable snapshot of a completed sale, used by the receipt preview. */
 export interface CompletedSale {
   result: FinalizeSaleResult
+  /** Stored receipt projection (snapshots + current store header/footer). */
+  receipt: ReceiptDTO
   paymentMethod: PaymentMethod
   amountTenderedCentavos: number | null
   reference: string | null

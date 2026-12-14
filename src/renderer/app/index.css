@@ -60,6 +60,17 @@ select {
   user-select: text;
 }
 
+/* Hidden export window: only the receipt itself, no app chrome or min height. */
+body.receipt-export {
+  width: 380px;
+  height: auto;
+  background-color: #ffffff;
+}
+
+body.receipt-export #root {
+  height: auto;
+}
+
 /* Visible keyboard focus everywhere (ui-design §2.3, §9). */
 :focus-visible {
   outline: 2px solid var(--color-brand-600);

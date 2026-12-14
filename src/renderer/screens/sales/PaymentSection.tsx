@@ -163,11 +163,10 @@ export function PaymentSection({
       ) : (
         <div className="mt-2">
           <TextField
-            label="Reference (optional)"
+            label="Reference number (optional)"
             value={reference}
             onChange={(event) => onReferenceChange(event.target.value)}
             placeholder="e.g. 1234 5678 9012"
-            maxLength={40}
             error={referenceError ?? undefined}
             helper={referenceError ? undefined : 'Recorded manually — not processed.'}
           />

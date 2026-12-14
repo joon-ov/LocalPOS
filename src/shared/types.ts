@@ -1,5 +1,6 @@
-import type { InventoryMovementType, Role } from './constants'
+import type { DiscountType, InventoryMovementType, PaymentMethod, Role, SaleStatus } from './constants'
 import type { Permission } from './permissions'
+import type { ReceiptDTO, ReceiptExportResult, ReceiptVoid } from './receipt'
 import type {
   CategoriesListInput,
   CategoryCreateInput,
@@ -16,7 +17,10 @@ import type {
   ProductSetActiveInput,
   ProductUpdateInput,
   ProductsListInput,
+  ReceiptExportInput,
+  ReceiptShowInFolderInput,
   SaleFinalizeInput,
+  SaleGetInput,
   SetupInput,
 } from './schemas'
 import type { AppErrorPayload } from './errors'
@@ -231,6 +235,45 @@ export interface FinalizeSaleResult {
   changeCentavos: number | null
 }
 
+export interface SaleDetailItem {
+  productId: string
+  name: string
+  sku: string
+  quantity: number
+  unitPriceCentavos: number
+  lineTotalCentavos: number
+  position: number
+}
+
+/**
+ * Full sale record plus the receipt projection (feature 07 §7).
+ * Item fields are immutable snapshots taken at finalize.
+ */
+export interface SaleDetail {
+  id: string
+  receiptNo: string
+  status: SaleStatus
+  createdAt: string
+  cashierId: string
+  cashierName: string
+  subtotalCentavos: number
+  discountType: DiscountType
+  discountValue: number
+  discountCentavos: number
+  taxRateBp: number
+  taxInclusive: boolean
+  taxCentavos: number
+  totalCentavos: number
+  itemCount: number
+  paymentMethod: PaymentMethod
+  amountTenderedCentavos: number | null
+  changeCentavos: number | null
+  paymentReference: string | null
+  void: ReceiptVoid | null
+  items: SaleDetailItem[]
+  receipt: ReceiptDTO
+}
+
 export interface PosApi {
   appInfo(): Promise<Result<AppInfo>>
   onboardingStatus(): Promise<Result<OnboardingStatus>>
@@ -264,4 +307,8 @@ export interface PosApi {
 
   salesContext(): Promise<Result<SalesContext>>
   salesFinalize(input: SaleFinalizeInput): Promise<Result<FinalizeSaleResult>>
+  salesGet(input: SaleGetInput): Promise<Result<SaleDetail>>
+
+  receiptExport(input: ReceiptExportInput): Promise<Result<ReceiptExportResult>>
+  receiptShowInFolder(input: ReceiptShowInFolderInput): Promise<Result<OkResult>>
 }

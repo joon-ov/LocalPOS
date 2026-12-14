@@ -1,6 +1,6 @@
 # UI Design — POS System
 
-**Version:** 1.0 (proposed) · **Status:** Awaiting approval · **Governed by:** `constitution.md` Art. 2.1, 3.9
+**Version:** 1.1 · **Status:** Approved (Sales layout locked; receipt panel actions implemented in M5) · **Governed by:** `constitution.md` Art. 2.1, 3.9
 **Locked:** The Sales screen layout in §6 is approved and may not be replaced. Changes require a major spec revision.
 
 ---
@@ -230,9 +230,9 @@ This is the approved primary interface. Three columns, in this order, always vis
 |---|---|
 | Method selector | Four tiles in a 2×2 grid (392 px column), each 72 px tall with icon and label: **Cash · GCash · Maya · Credit/Debit Card**. Cash selected by default. Selected: `brand-50` bg, `brand-600` border, `brand-700` text, check icon. |
 | Cash fields | "Amount tendered" `MoneyInput` (autofocus on selection). Quick chips: `Exact`, `+₱100`, `+₱500`, `+₱1,000` rounded up to the next hundred/500/1000. Large "Change" readout in `success`, "—" until valid. |
-| E-wallet / card fields | "Reference number (optional)" text input, max 40 chars, helper "e.g. GCash ref. 1234 5678 9012". No validation of format. A note: "Recorded manually — not processed." |
+| E-wallet / card fields | "Reference number (optional)" text input, up to 40 characters (over-long input is rejected on submit, never truncated), helper "e.g. GCash ref. 1234 5678 9012". No validation of format. A note: "Recorded manually — not processed." |
 | Complete button | Full width, 52 px, `brand-700`, label `Complete Sale · ₱364.00`; disabled when cart empty, when tendered < total for cash, or while submitting. Shows a spinner and "Saving…" while the transaction runs. |
-| Post-sale | Success dialog with the receipt number, change due (cash), and actions **New Sale** (primary), **View Receipt**, **Close**. Keyboard: `Enter` = New Sale. |
+| Post-sale | Success dialog with the receipt number, change due (cash), and actions **New Sale** (primary) and **Close**. Keyboard: `Enter` = New Sale. The **View Receipt** action is deferred to M6 (Sales History); the right-column receipt is already final. |
 
 ### 6.5 Right panel — Receipt preview
 
@@ -241,14 +241,16 @@ after finalize it is the immutable receipt.
 
 | Section | Content |
 |---|---|
+| Panel header | Title "Receipt" only. The receipt's own status row carries `DRAFT`, `PAID` or `VOIDED`. |
 | Header | Store logo (48 px, centered), store name (`h2`), address, contact, TIN — all from settings, wrapping centered |
-| Meta | Receipt number (`mono`), Date/time (local, `MMM d, yyyy · h:mm AM`), Cashier full name, Payment method |
+| Meta | Receipt number (`mono`), Date/time (local, `MMM d, yyyy · h:mm AM`), Cashier full name, Status pill |
 | Items | `qty × name` on the left, line total right; unit price in `small` under the name when qty > 1; up to the full cart, list scrolls |
 | Totals | Subtotal, Discount (with label, e.g. "Discount (5%)"), Tax (rate + inclusive note), **TOTAL** bold 18 px |
-| Payment | Method name, status pill (`DRAFT`, `PAID`, `VOIDED`), tendered and change for cash, reference for e-wallet/card when present |
+| Payment | Method name, tendered and change for cash, reference for e-wallet/card when present |
 | Footer | Configurable footer text (`small`, centered) + "This is a digital receipt." |
 | Style | White card, `brand-50` header band, 1 px `line` dividers, dashed separators between sections, 13 px receipt font, max content width 320 px centered |
 | Empty | Shows store header and "No items yet" placeholder with a light dashed border |
+| After a sale | Two secondary actions pinned below the scroll area: **Save PDF** and **Save PNG**. They open a native save dialog, then a toast reports the full path with a **Show in folder** action. While one export runs both are disabled with a spinner. There is no print action. |
 
 ### 6.6 Keyboard (Sales screen)
 
@@ -390,3 +392,4 @@ Each panel has its own Save with dirty-state indication and a sticky footer on l
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial UI specification; Sales layout locked |
+| 1.1 | 2026-12-14 | M5 sync: status lives inside the receipt document (panel header is title-only); **Save PDF**/**Save PNG** actions below the post-sale receipt with a "Show in folder" toast; success dialog keeps New Sale/Close until **View Receipt** arrives in M6. Locked three-column layout unchanged. |

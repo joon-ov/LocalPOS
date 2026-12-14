@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PaymentMethod } from '@shared/constants'
 import type { CartLine } from '@shared/cart'
-import { parseMoneyToCentavos } from '@shared/money'
+import { MAX_MONEY_CENTAVOS, parseMoneyToCentavos } from '@shared/money'
 import {
   NO_DISCOUNT,
   cashChangeCentavos,
@@ -11,14 +11,18 @@ import {
 } from '@shared/pricing'
 import type { DiscountConfig, TaxConfig } from '@shared/pricing'
 import {
+  CASH_TOO_LARGE_MESSAGE,
+  cashShortfallMessage,
   normalizePaymentReference,
   paymentReferenceError,
 } from '@shared/sales'
+import { buildDraftReceipt } from '@shared/receipt'
+import type { ReceiptDTO, ReceiptFormat } from '@shared/receipt'
 import type { Category, Product, SalesContext } from '@shared/types'
 import { useSessionStore } from '../stores/session.store'
 import { cartCount, useCartStore } from '../stores/cart.store'
 import type { CompletedSale } from '../stores/cart.store'
-import { toast } from '../stores/toast.store'
+import { toast, useToastStore } from '../stores/toast.store'
 import { api, ApiError } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
@@ -94,6 +98,7 @@ export function SalesScreen() {
   const [reference, setReference] = useState('')
 
   const [submitting, setSubmitting] = useState(false)
+  const [exporting, setExporting] = useState<ReceiptFormat | null>(null)
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({})
   const [submitFields, setSubmitFields] = useState<Record<string, string>>({})
   const [banner, setBanner] = useState<BannerState | null>(null)
@@ -246,8 +251,10 @@ export function SalesScreen() {
   if (method === 'CASH' && tenderedText.trim() !== '') {
     if (tenderedCentavos === null) {
       amountError = 'Enter an amount like 400 or 400.00.'
+    } else if (tenderedCentavos > MAX_MONEY_CENTAVOS) {
+      amountError = CASH_TOO_LARGE_MESSAGE
     } else if (tenderedCentavos < totals.totalCentavos) {
-      amountError = 'Cash tendered must cover the total.'
+      amountError = cashShortfallMessage(totals.totalCentavos, tenderedCentavos)
     }
   }
 
@@ -265,14 +272,50 @@ export function SalesScreen() {
 
   const cashCovered =
     method !== 'CASH' ||
-    totals.totalCentavos === 0 ||
-    (tenderedCentavos !== null && tenderedCentavos >= totals.totalCentavos)
+    (tenderedCentavos === null
+      ? totals.totalCentavos === 0 && tenderedText.trim() === ''
+      : tenderedCentavos >= totals.totalCentavos &&
+        tenderedCentavos <= MAX_MONEY_CENTAVOS)
   const canComplete =
     context !== null &&
     lines.length > 0 &&
     !submitting &&
     cashCovered &&
     localReferenceError === null
+
+  const draftReceipt = useMemo<ReceiptDTO | null>(() => {
+    if (!context) return null
+    return buildDraftReceipt({
+      store: context.store,
+      createdAt: now.toISOString(),
+      cashierName: session?.user.fullName ?? '',
+      paymentMethod: method,
+      amountTenderedCentavos: method === 'CASH' ? tenderedCentavos : null,
+      changeCentavos,
+      reference: method === 'CASH' ? null : normalizePaymentReference(reference),
+      items: lines.map((line) => ({
+        name: line.name,
+        sku: line.sku,
+        quantity: line.quantity,
+        unitPriceCentavos: line.unitPriceCentavos,
+      })),
+      discount,
+      tax,
+      totals,
+    })
+  }, [
+    context,
+    now,
+    session,
+    method,
+    tenderedCentavos,
+    changeCentavos,
+    reference,
+    lines,
+    discount,
+    tax,
+    totals,
+  ])
 
   async function handleComplete(): Promise<void> {
     if (inFlight.current || !context || !canComplete) return
@@ -312,8 +355,44 @@ export function SalesScreen() {
               },
       })
 
+      // Prefer the stored projection; fall back to the local snapshot if the
+      // read fails, so a successful sale is never blocked by receipt retrieval.
+      let receipt: ReceiptDTO
+      try {
+        const detail = await api.salesGet({ saleId: result.saleId })
+        receipt = detail.receipt
+      } catch {
+        receipt = buildDraftReceipt({
+          store: context.store,
+          receiptNo: result.receiptNo,
+          status: 'PAID',
+          createdAt: new Date().toISOString(),
+          cashierName: session?.user.fullName ?? '',
+          paymentMethod: saleMethod,
+          amountTenderedCentavos: saleMethod === 'CASH' ? tenderedForSale : null,
+          changeCentavos: result.changeCentavos,
+          reference: saleReference,
+          items: snapshotLines.map((line) => ({
+            name: line.name,
+            sku: line.sku,
+            quantity: line.quantity,
+            unitPriceCentavos: line.unitPriceCentavos,
+          })),
+          discount: saleDiscount,
+          tax: saleTax,
+          totals: {
+            subtotalCentavos: result.subtotalCentavos,
+            discountCentavos: result.discountCentavos,
+            taxCentavos: result.taxCentavos,
+            taxableBaseCentavos: result.totalCentavos,
+            totalCentavos: result.totalCentavos,
+          },
+        })
+      }
+
       const completed: CompletedSale = {
         result,
+        receipt,
         paymentMethod: saleMethod,
         amountTenderedCentavos: saleMethod === 'CASH' ? tenderedForSale : null,
         reference: saleReference,
@@ -321,7 +400,7 @@ export function SalesScreen() {
         discount: saleDiscount,
         tax: saleTax,
         cashierName: session?.user.fullName ?? '',
-        createdAt: new Date().toISOString(),
+        createdAt: receipt.createdAt,
       }
 
       completeSale(completed)
@@ -396,6 +475,47 @@ export function SalesScreen() {
     } finally {
       inFlight.current = false
       setSubmitting(false)
+    }
+  }
+
+  async function handleExport(format: ReceiptFormat): Promise<void> {
+    if (!lastSale) return
+    setExporting(format)
+    try {
+      const result = await api.receiptExport({
+        saleId: lastSale.result.saleId,
+        format,
+      })
+      if (result.cancelled) return
+      useToastStore.getState().push('success', `Saved ${result.path}`, {
+        action: {
+          label: 'Show in folder',
+          onAct: () => {
+            void api
+              .receiptShowInFolder({ path: result.path })
+              .catch(() => toast.error('The file location could not be opened.'))
+          },
+        },
+        durationMs: 8_000,
+      })
+    } catch (caught) {
+      const message =
+        caught instanceof ApiError ? caught.message : 'Could not save the file. Choose another location.'
+      if (format === 'pdf') {
+        useToastStore.getState().push('error', message, {
+          action: {
+            label: 'Save PNG',
+            onAct: () => {
+              void handleExport('png')
+            },
+          },
+          durationMs: 10_000,
+        })
+      } else {
+        toast.error(message)
+      }
+    } finally {
+      setExporting(null)
     }
   }
 
@@ -593,19 +713,14 @@ export function SalesScreen() {
         />
       </div>
 
-      <ReceiptPreview
-        store={context.store}
-        tax={tax}
-        cashierName={session?.user.fullName ?? ''}
-        lines={lines}
-        discount={discount}
-        lastSale={lastSale}
-        now={now}
-        paymentMethod={method}
-        amountTenderedCentavos={method === 'CASH' ? tenderedCentavos : null}
-        reference={normalizePaymentReference(reference)}
-        changeCentavos={changeCentavos}
-      />
+      {draftReceipt ? (
+        <ReceiptPreview
+          draft={draftReceipt}
+          lastSale={lastSale}
+          exporting={exporting}
+          onExport={(format) => void handleExport(format)}
+        />
+      ) : null}
 
       <DiscountDialog
         key={discountOpen ? 'discount-open' : 'discount-closed'}

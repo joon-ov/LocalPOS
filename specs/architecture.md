@@ -1,6 +1,6 @@
 # Architecture — POS System
 
-**Version:** 1.1 · **Status:** Approved (M0–M2 implemented)
+**Version:** 1.2 · **Status:** Approved (M0–M5 implemented)
 **Implements:** `requirements.md` · **Governed by:** `constitution.md`
 
 ---
@@ -65,7 +65,8 @@ src/main/
     image.service.ts    pick, validate, copy, thumbnail, resolve
     inventory.service.ts adjustments + movement queries + reconciliation
     sale.service.ts     finalize (transaction), void (transaction), queries, dashboard
-    receipt.service.ts  receipt projection + export (PDF/PNG writer)
+    receipt.service.ts  receipt retrieval + export orchestration + path allowlist
+    receipt.renderer.ts hidden-window PDF/PNG renderer (no printer)
     report.service.ts   aggregate queries for analytics
     settings.service.ts typed settings with defaults
     backup.service.ts   backup folder / restore with validation
@@ -82,14 +83,16 @@ src/shared/
   schemas.ts            Zod schemas for every IPC input
   pricing.ts            canonical money/pricing computation
   money.ts              centavo parse/format/round
+  receipt.ts            receipt DTO, draft builder, status/filename/visibility helpers
   constants.ts          methods, roles, limits, setting keys & defaults
   errors.ts             error codes + AppError
 src/renderer/
   app/                  layouts, router, providers
+  export.html           second Vite entry: hidden receipt export window
   screens/              login, dashboard, sales, products, inventory, history,
                         reports, users, settings
   components/           ui primitives (Button, Card, Modal, Table, Input…),
-                        sales-specific components
+                        sales-specific components, receipt/ReceiptDocument
   stores/               cart.store.ts, session.store.ts, toast.store.ts
   lib/                  ipc client wrapper, formatting, hooks
 ```
@@ -147,7 +150,7 @@ additionally role-checked.
 | `inventory.reconcile` | — | per-product `{ stock, ledgerSum, ok }` | Admin |
 | `sales.context` | — | store receipt profile, tax config, role discount cap | any |
 | `sales.finalize` | cart lines, discount, method, tendered, reference | full `FinalizeSaleResult` | any |
-| `sales.get` | id | full sale + lines + receipt projection | any (own only for Cashier) |
+| `sales.get` | id | full sale + lines + receipt projection | any; Cashier only own sale from the current local day |
 | `sales.list` | filters + pagination | sale summaries | any (scoped) |
 | `sales.void` | id, reason | voided sale | Manager+ |
 | `sales.dashboard` | — | KPI block + recent + low stock | any (scoped) |
@@ -161,7 +164,8 @@ additionally role-checked.
 | `reports.export` | report id + format CSV | file path | Manager+ |
 | `settings.get` | — | typed settings | Admin (store subset: any) |
 | `settings.update` | partial settings | settings | Admin |
-| `receipt.export` | saleId, format `pdf`\|`png` | file path | any (own) |
+| `receipt.export` | saleId, format `pdf`\|`png` | `{ cancelled: false, path }` \| `{ cancelled: true }` | any; same scope as `sales.get` |
+| `receipt.showInFolder` | path returned by a previous `receipt.export` | `{ ok }` | any; rejects any other path |
 | `backup.create` | — | folder path | Admin |
 | `backup.restore` | folder path | `{ ok, restartRequired }` | Admin |
 
@@ -333,11 +337,22 @@ database stores only the relative paths; the renderer loads them through the pri
 
 ## 12. Receipt rendering
 
-- One React component renders the receipt for three consumers: live preview (draft cart), final
-  receipt (sale record), and export (off-screen render at a fixed 380 px width).
-- Export uses the same DOM rendered by Chromium into PDF (`webContents.printToPDF`) — **no printer** —
-  and PNG via a canvas snapshot; files are written through a save dialog.
-- The receipt is a plain scrollable panel in the right column; long carts scroll inside it.
+- One `ReceiptDocument` component renders the receipt for three consumers: live draft preview, final
+  receipt (sale record), and the hidden export window. The same document — including its status
+  row — is what a customer sees and what is written to a file.
+- **Draft** shows `Pending` and `DRAFT`; a stored sale maps `COMPLETED → PAID` and `VOIDED →
+  VOIDED`. A voided receipt also carries the reason, actor name and timestamp.
+- The receipt is a plain scrollable panel in the right column; long carts scroll inside it while the
+  totals stay pinned.
+- Export opens a hidden `BrowserWindow` that loads `export.html` (a second Vite entry). The receipt
+  DTO travels as base64url in the URL hash; the window signals `window.__receiptReady` after paint.
+- **PDF**: the window is sized to the measured CSS height at 380 px wide and Chromium's
+  `webContents.printToPDF` is used purely as a document converter (page size in inches, zero
+  margins). No printer is enumerated or invoked and no print dialog is shown.
+- **PNG**: the same window is zoomed 2×, resized to 760 DIP, re-measured and captured with
+  `webContents.capturePage`, producing a 760 px-wide image.
+- The target path always comes from the native save dialog. The renderer never supplies a path, and
+  "Show in folder" only accepts a path the export service just wrote.
 
 ## 13. Logging and diagnostics
 
@@ -363,8 +378,9 @@ check; the matrix lives in `specs/review/traceability.md`.
 
 Test-only environment overrides (read in main only, never exposed to the renderer; production
 behavior is unchanged): `POS_DB_PATH` selects the database file, `POS_IDLE_LOCK_MINUTES` shortens the
-idle timer, `POS_USER_DATA` relocates `userData` for E2E isolation, and `POS_E2E_IMAGE_PATH`
-substitutes a fixture for the native image dialog.
+idle timer, `POS_USER_DATA` relocates `userData` for E2E isolation, `POS_E2E_IMAGE_PATH`
+substitutes a fixture for the native image dialog, and `POS_E2E_RECEIPT_DIR` replaces the receipt
+save dialog with a deterministic directory so exports can be asserted on disk.
 
 ## 15. Build and packaging
 
@@ -386,3 +402,4 @@ wedge, thermal printing, cloud backup. None may be added without a constitution 
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
 | 1.1 | 2026-12-10 | M2 implementation sync: `images.pickAndImport` result shape; `products.list` `includeArchived`; images re-encoded to WebP with stored longest side ≤ 2000 px and served via `pos-image://`; test-only environment overrides documented |
+| 1.2 | 2026-12-14 | M5 implementation sync: `receipt.showInFolder` channel and scoped `receipt.export` result; Cashier own/current-day scope for `sales.get`; §12 documents the shared `ReceiptDocument`, hidden `export.html` window, PDF page sizing and 2× PNG capture; `POS_E2E_RECEIPT_DIR` added; status advanced to M0–M5 |

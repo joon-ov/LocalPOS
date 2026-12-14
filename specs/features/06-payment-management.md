@@ -1,6 +1,6 @@
 # Feature 06 — Payment Management
 
-**Module:** R-06 · **Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Module:** R-06 · **Version:** 1.1 (approved) · **Status:** Implemented (M5)
 **Depends on:** sales, settings · **Feeds:** receipts, history, reports
 **Related:** `docs/02-decisions.md` ADR-004 · **Constitution:** Art. 2.3
 
@@ -98,7 +98,8 @@ Stored on `sales`:
 `payment_method`, `amount_tendered_centavos` (cash only), `change_centavos` (cash only),
 `payment_reference` (optional), `status`.
 
-Projection used by receipt/history:
+Payment projection of a stored sale (used by history/detail and the receipt; a live draft receipt
+adds a `DRAFT` status before the sale exists):
 
 ```ts
 {
@@ -146,9 +147,9 @@ Projection used by receipt/history:
 | AC-PAY-04 | GCash, Maya and Card sales store a null tendered and null change. |
 | AC-PAY-05 | A reference of 40 printable characters is accepted; 41 is rejected. |
 | AC-PAY-06 | A blank reference is stored as null, not an empty string, and the receipt omits it. |
-| AC-PAY-07 | The receipt, history row and detail show the correct method label and `PAID`/`VOIDED`. |
-| AC-PAY-08 | The payment breakdown report totals per method and matches the seeded fixture exactly. |
-| AC-PAY-09 | Voiding a cash sale preserves the original tendered/change values on the record and marks it `VOIDED`. |
+| AC-PAY-07 | The receipt, history row and detail show the correct method label and `PAID`/`VOIDED`. Receipt and detail parts are covered in M5; the history-row part is deferred to M6. |
+| AC-PAY-08 | The payment breakdown report totals per method and matches the seeded fixture exactly. **Deferred to M7** (Reports). |
+| AC-PAY-09 | Voiding a cash sale preserves the original tendered/change values on the record and marks it `VOIDED`. **Deferred to M6** (void flow); the stored snapshot and receipt projection already preserve values. |
 | AC-PAY-10 | No code path opens a socket, launches an external terminal, scans a code, or calls a payment API. |
 | AC-PAY-11 | A tampered method value is rejected in main even if the renderer sends it. |
 
@@ -163,16 +164,19 @@ redemption.
 - **OQ-03** Split payments — proposed out of scope for v1.
 - **OQ-04** Unpaid/credit sales — proposed out of scope for v1. If required later, `PENDING` becomes
   a real payment status and stock/revenue rules must be specified.
-- **OQ-23** Should the card method capture "last 4 digits" separately from a general reference?
-  Proposed: no; one free-text reference is enough.
-- **OQ-24** Should references be mandatory for GCash/Maya? Proposed: optional (many stores only
-  glance at the customer's screen).
+- **OQ-23** *(Resolved 2026-12-14)* Should the card method capture "last 4 digits" separately from a
+  general reference? **No.** One free-text reference is stored for every non-cash method; there is
+  no separate last-4 field.
+- **OQ-24** *(Resolved 2026-12-14)* Should references be mandatory for GCash/Maya? **No.** The
+  reference is optional for GCash, Maya and Card and is stored only when the cashier enters one.
 
 ## 13. Test notes
 
-- Unit: money parse for tendered, change math, reference validation, quick-amount rounding.
-- Integration: each method; cash boundaries (exact total, one centavo below, large amount); nulls for
-  non-cash; DB CHECK rejects a cash sale without tendered; report aggregation.
+- Unit: money parse for tendered, change math, reference validation, quick-amount rounding, exact
+  shortfall/missing/too-large copy (`tests/unit/sales.test.ts`).
+- Integration: each method; cash boundaries (exact total, one centavo below, maximum amount); nulls
+  for non-cash; store/receipt round-trip (`tests/integration/sales.test.ts`).
+- E2E: one sale per method with method-specific fields and a receipt (`tests/e2e/receipt.spec.ts`).
 - Compliance test: static scan of `dist/` for `fetch(`, `XMLHttpRequest`, `net.`, `https://` →
   must be empty except bundled documentation strings that are explicitly allow-listed.
 
@@ -181,3 +185,4 @@ redemption.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
+| 1.1 | 2026-12-14 | Approved and implemented in M5. OQ-23 resolved (one free-text reference, no last-4 field); OQ-24 resolved (references optional for GCash/Maya/Card). Recorded the exact validation copy from §9 in the shared schema and service. AC-PAY-08/09 and the history-row part of AC-PAY-07 explicitly deferred to M6/M7. |

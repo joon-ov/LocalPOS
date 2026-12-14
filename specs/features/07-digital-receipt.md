@@ -1,6 +1,6 @@
 # Feature 07 — Digital Receipt
 
-**Module:** R-07 · **Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Module:** R-07 · **Version:** 1.1 (approved) · **Status:** Implemented (M5; history retrieval in M6)
 **Depends on:** sales, payment, settings, products · **Related:** `ui-design.md §6.5`, `architecture.md §12`
 **Constitution:** Art. 2.4 — receipts are digital only; no printer may be invoked.
 
@@ -33,11 +33,11 @@ templates.
 
 | Actor | Capability |
 |---|---|
-| Cashier | Preview the draft receipt; view receipts of their own sales (current day) |
-| Manager / Admin | View any receipt; export any receipt |
-| Cashier | Export receipts of their own sales (proposed; see OQ-25) |
+| Cashier | Preview the draft receipt; view and export receipts of their own sales from the current local day |
+| Manager / Admin | View and export any receipt |
 
-Export permission follows view permission. A receipt that cannot be viewed cannot be exported.
+Export permission follows view permission. A receipt that cannot be viewed cannot be exported
+(OQ-25 resolved 2026-12-14).
 
 ## 4. Functional requirements
 
@@ -52,9 +52,9 @@ Export permission follows view permission. A receipt that cannot be viewed canno
 | FR-RCPT-07 | Long product names wrap to a maximum of two lines with the amount aligned to the top of the line; the item list scrolls inside the panel rather than growing the page. |
 | FR-RCPT-08 | With more than 8 items the list becomes scrollable and totals remain fixed at the bottom of the receipt body. |
 | FR-RCPT-09 | The receipt is retrieved by `saleId`, permission-checked in main (own/current-day for Cashiers, any for Manager/Admin). |
-| FR-RCPT-10 | Export to **PDF** renders the receipt DOM at a fixed 380 px width through Chromium's `printToPDF` into a file chosen by the user. The OS print dialog is never shown, and `print`, `webContents.print`, and printer enumeration are not called. |
-| FR-RCPT-11 | Export to **PNG** captures the same receipt element at 2× scale and writes the file chosen by the user. |
-| FR-RCPT-12 | Export filenames default to `<receiptNo>.pdf` / `<receiptNo>.png`; after export a toast shows the full path with a "Show in folder" action. |
+| FR-RCPT-10 | Export to **PDF** renders the receipt DOM at a fixed 380 px width in a hidden Chromium window through `printToPDF` into a file chosen by the user. The OS print dialog is never shown, and `print`, `webContents.print`, and printer enumeration are not called. |
+| FR-RCPT-11 | Export to **PNG** captures the same receipt element at 2× scale (760 px wide) and writes the file chosen by the user. |
+| FR-RCPT-12 | Export filenames default to `<receiptNo>.pdf` / `<receiptNo>.png`; after export a toast shows the full path ("Saved …") with a "Show in folder" action. "Show in folder" opens only a path the export service created. |
 | FR-RCPT-13 | Exported documents contain the current store header/footer settings, but item data always comes from the sale snapshots. |
 | FR-RCPT-14 | Receipt rendering uses tabular numerals and right-aligned amounts; currency is `₱#,##0.00`; quantities use `×` (e.g. `2 × Iced Latte`). |
 | FR-RCPT-15 | If the store logo is missing or unreadable, the receipt renders a typographic store name only, with no broken-image marker. |
@@ -72,9 +72,11 @@ Export permission follows view permission. A receipt that cannot be viewed canno
 
 ### 5.2 After a sale
 
-1. Success dialog → **View Receipt** (or the preview is already final).
+1. The success dialog closes on **New Sale** (or **Close**); the receipt preview is already final.
+   A "View Receipt" action arrives with Sales History (M6).
 2. The receipt shows the number and `PAID`.
-3. **Save as PDF** / **Save as PNG** open a save dialog; the file is written; a toast confirms.
+3. **Save PDF** / **Save PNG** open a save dialog; the file is written; a toast confirms with a
+   "Show in folder" action. If PDF generation fails, the toast offers saving a PNG instead.
 
 ### 5.3 From history
 
@@ -89,8 +91,11 @@ Export permission follows view permission. A receipt that cannot be viewed canno
 |---|---|---|---|
 | `saleId` | uuid | for retrieval/export | must exist and be visible to the caller |
 | `format` | enum | for export | `pdf` / `png` |
-| `filePath` | string | for export | chosen through the native save dialog; main writes only there |
 | draft data | in-memory cart | — | never persisted |
+
+The export IPC input is strict: only `saleId` and `format` are accepted. The renderer never supplies
+a path; the target always comes from the native save dialog (VR-RCPT-06). "Show in folder" accepts
+only a path the export service previously wrote.
 
 ## 7. Outputs
 
@@ -147,7 +152,7 @@ Export writes a file and returns `{ path }`.
 | AC-RCPT-02 | A completed sale's receipt shows every field required by FR-RCPT-04 and matches the database values exactly. |
 | AC-RCPT-03 | Cash receipts show tendered and change; e-wallet/card receipts show the reference when provided and omit it when null. |
 | AC-RCPT-04 | Editing a product's name or price after a sale does not change that sale's receipt. |
-| AC-RCPT-05 | A voided receipt displays `VOIDED`, the reason, the actor and the timestamp while preserving original amounts. |
+| AC-RCPT-05 | A voided receipt displays `VOIDED`, the reason, the actor and the timestamp while preserving original amounts. The projection and renderer are implemented in M5; end-to-end verification accompanies the M6 void flow. |
 | AC-RCPT-06 | A cart with 20 items renders a scrollable list without pushing the totals off-screen. |
 | AC-RCPT-07 | PNG and PDF exports produce files with the default names and contain the same content as the preview. |
 | AC-RCPT-08 | Exporting never opens a print dialog and never calls a printer API (verified by test/spy). |
@@ -164,24 +169,26 @@ statements of account.
 
 ## 12. Open questions
 
-- **OQ-25** Should Cashiers be allowed to export receipts, or only view them? Proposed: yes, export
-  their own.
-- **OQ-26** Should the receipt include the customer's name or a sale note? Proposed: no (no customer
-  records in v1).
-- **OQ-27** Should the receipt show the cashier's username in addition to the full name? Proposed:
-  full name only.
+- **OQ-25** *(Resolved 2026-12-14)* Should Cashiers be allowed to export receipts, or only view
+  them? **Yes.** Cashiers may export their own sales from the current local day; Manager/Admin any.
+- **OQ-26** *(Resolved 2026-12-14)* Should the receipt include the customer's name or a sale note?
+  **No.** v1 has no customer records and no per-sale note.
+- **OQ-27** *(Resolved 2026-12-14)* Should the receipt show the cashier's username in addition to
+  the full name? **No.** Full name only; no username is rendered or exported.
 
 ## 13. Test notes
 
-- Unit: receipt projection from a sale fixture; label building (`Discount (5%)`, `VAT included
-  (12%)`); omission of blank store fields; overflow formatting.
-- Integration: snapshot immutability after a product edit; permission checks; export path
-  restriction; PDF/PNG file exists and is non-empty.
-- E2E: complete a sale, open the receipt, export both formats, assert no dialog and a toast with the
-  path.
+- Unit: receipt projection and draft builder; labels (`Discount (5%)`, `VAT included (12%)`);
+  status mapping, filename, tax label, visibility matrix (`tests/unit/receipt.test.ts`).
+- Integration: snapshot immutability after a product edit; void projection; Cashier own/current-day
+  scoping; export path restriction; extension normalization; show-in-folder allowlist
+  (`tests/integration/sales.test.ts`, `tests/integration/receipt.test.ts`).
+- E2E: a sale per payment method exports real PDF/PNG files (signature and 760 px PNG width
+  checked); a 20-line receipt scrolls while totals stay pinned (`tests/e2e/receipt.spec.ts`).
 
 ## 14. Changelog
 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification; digital-only receipt |
+| 1.1 | 2026-12-14 | Approved and implemented in M5. OQ-25/26/27 resolved. Export IPC is strict (no renderer path); "Show in folder" limited to exported paths. Save actions are **Save PDF**/**Save PNG** on the right-column receipt panel; the success dialog keeps New Sale/Close because "View Receipt" is deferred to M6. AC-RCPT-05's end-to-end verification deferred to M6 with the void flow. |

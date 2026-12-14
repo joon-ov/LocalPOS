@@ -7,11 +7,14 @@ import {
   PAYMENT_METHODS,
 } from './constants'
 import {
+  CASH_MISSING_MESSAGE,
+  CASH_TOO_LARGE_MESSAGE,
   MAX_CART_LINES,
   MAX_LINE_QUANTITY,
   MAX_PAYMENT_REFERENCE_LENGTH,
   paymentReferenceError,
 } from './sales'
+import { RECEIPT_FORMATS } from './receipt'
 import {
   MOVEMENT_PAGE_SIZE,
   MOVEMENT_REASON_MAX_LENGTH,
@@ -385,14 +388,14 @@ export const salePaymentInputSchema = z
       .number()
       .int('Enter a whole amount.')
       .min(0, 'The amount cannot be negative.')
-      .max(MAX_MONEY_CENTAVOS, 'That amount is too high.')
+      .max(MAX_MONEY_CENTAVOS, CASH_TOO_LARGE_MESSAGE)
       .optional(),
     reference: z
       .string()
       .trim()
       .max(
         MAX_PAYMENT_REFERENCE_LENGTH,
-        `Use at most ${MAX_PAYMENT_REFERENCE_LENGTH} characters.`,
+        `Reference must be ${MAX_PAYMENT_REFERENCE_LENGTH} characters or fewer.`,
       )
       .optional(),
   })
@@ -401,7 +404,7 @@ export const salePaymentInputSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['amountTenderedCentavos'],
-        message: 'Enter the amount tendered.',
+        message: CASH_MISSING_MESSAGE,
       })
     }
     if (payment.reference) {
@@ -425,6 +428,34 @@ export type SaleDiscountInput = z.infer<typeof saleDiscountInputSchema>
 export type SaleExpectedTotals = z.infer<typeof saleExpectedTotalsSchema>
 export type SalePaymentInput = z.infer<typeof salePaymentInputSchema>
 export type SaleFinalizeInput = z.infer<typeof saleFinalizeInputSchema>
+
+/** Receipt retrieval and export (feature 07 §6). */
+export const saleGetInputSchema = z.object({
+  saleId: z.string().uuid(),
+})
+
+/**
+ * Export accepts only a sale id and a format. `strict()` rejects any renderer
+ * supplied path; the file location always comes from the native save dialog
+ * (VR-RCPT-06).
+ */
+export const receiptExportInputSchema = z
+  .object({
+    saleId: z.string().uuid(),
+    format: z.enum(RECEIPT_FORMATS),
+  })
+  .strict()
+
+/** "Show in folder" only accepts a path the export service created. */
+export const receiptShowInFolderInputSchema = z
+  .object({
+    path: z.string().min(1),
+  })
+  .strict()
+
+export type SaleGetInput = z.infer<typeof saleGetInputSchema>
+export type ReceiptExportInput = z.infer<typeof receiptExportInputSchema>
+export type ReceiptShowInFolderInput = z.infer<typeof receiptShowInFolderInputSchema>
 
 export type CategoryCreateInput = z.infer<typeof categoryCreateInputSchema>
 export type CategoryUpdateInput = z.infer<typeof categoryUpdateInputSchema>

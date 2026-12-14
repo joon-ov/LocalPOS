@@ -22,6 +22,7 @@ import { ImageService } from '../../src/main/services/image.service'
 import type { ImageTranscoder } from '../../src/main/services/image.service'
 import { InventoryService } from '../../src/main/services/inventory.service'
 import { ProductService } from '../../src/main/services/product.service'
+import { ReceiptExportService } from '../../src/main/services/receipt.service'
 import { SaleService } from '../../src/main/services/sale.service'
 import { SessionService } from '../../src/main/services/session.service'
 import { SettingsService } from '../../src/main/services/settings.service'
@@ -144,6 +145,7 @@ beforeEach(() => {
   insertUser(MANAGER.id, 'MANAGER')
   insertUser('u-cashier', 'CASHIER')
 
+  const sales = new SaleService(db, settings, audit)
   const context: IpcContext = {
     db,
     settings,
@@ -154,7 +156,14 @@ beforeEach(() => {
     products,
     images,
     inventory,
-    sales: new SaleService(db, settings, audit),
+    sales,
+    receipts: new ReceiptExportService({
+      sales,
+      renderer: { render: async () => {} },
+      chooseSavePath: async () => null,
+      showItemInFolder: () => {},
+      logger,
+    }),
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',

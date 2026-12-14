@@ -1,12 +1,13 @@
 # Requirement Traceability Matrix
 
-**Version:** 1.0 (initial, pre-implementation) · **Update rule:** every milestone adds the concrete
+**Version:** 1.5 (through M5) · **Update rule:** every milestone adds the concrete
 test name that proves each in-scope acceptance criterion, and the status is changed only when that
 test passes.
 
 Legend — **Status:** `Spec` = specified only · `Test` = test written · `Pass` = test green ·
-`Manual` = documented manual check. **Layer:** U = unit (Vitest), I = integration (Vitest + SQLite),
-E = end-to-end (Playwright), M = manual.
+`Partial` = part of the criterion is proven, the rest is deferred to a named milestone ·
+`Deferred` = not in this milestone's scope · `Manual` = documented manual check. **Layer:** U = unit
+(Vitest), I = integration (Vitest + SQLite), E = end-to-end (Playwright), M = manual.
 
 ---
 
@@ -94,10 +95,29 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-SALES-20 | No sale can complete without at least one line | `sales.test.ts` (unit) empty-items schema rejection; `sales.spec.ts` Complete Sale disabled on an empty cart | U/E | Pass |
 | AC-SALES-21 | Layout holds at 1180×720 and 1920×1080 with no horizontal scroll | `sales.spec.ts` `expectLockedColumns` at 1180×720 content size and 1920-wide (content height clamped by the test display), including no page overflow | E | Pass |
 | AC-SALES-22 | No hardware, printer, scanner or payment-gateway call anywhere | Static scan for `serialport`, `usb`, `escpos`, `webContents.print`, `window.print`, `fetch`/`net`; payment is recorded manually | M | Pass |
-| AC-PAY-02/03 | Cash validation and exact change | `payments.cash-boundaries`, `payments.change-exact` | U/I | Spec |
-| AC-PAY-10 | No gateway/device path | `compliance.no-network-apis`, `compliance.no-print-apis` | I/M | Spec |
-| AC-RCPT-04 | Receipts use immutable snapshots | `receipt.snapshot-survives-product-edit` | I | Spec |
-| AC-RCPT-08 | Export never prints | `receipt.export-does-not-call-print` | I/E | Spec |
+| AC-PAY-01 | Four methods selectable, each completes a sale | `sales.test.ts` “finalizing a cash sale” + `it.each` GCASH/MAYA/CARD; `receipt.spec.ts` one sale per method | I/E | Pass |
+| AC-PAY-02 | Cash below total blocked with exact shortfall | `sales.test.ts` unit “describes the exact shortfall in pesos”, “exports the approved missing and too-large copy”; integration “rejects cash below the total without writing anything”; disabled Complete button in `sales.spec.ts` | U/I/E | Pass |
+| AC-PAY-03 | Tendered/change stored and shown on the receipt | `sales.test.ts` integration cash change assertions; `receipt.test.ts` unit “keeps cash tender/change…”; `receipt.spec.ts` `cash-change` ₱88.00 and PAID receipt | U/I/E | Pass |
+| AC-PAY-04 | Non-cash stores null tendered/change | `sales.test.ts` “records a %s payment…” (`amount_tendered_centavos`/`change_centavos` null); `receipt.test.ts` “keeps a non-cash reference and omits cash fields” | U/I | Pass |
+| AC-PAY-05 | 40-char reference accepted, 41 rejected | `sales.test.ts` unit “accepts printable ASCII up to 40 characters”; schema rejection of 41 chars + invalid characters | U/I | Pass |
+| AC-PAY-06 | Blank reference stored as null and omitted | `sales.test.ts` “stores no reference when it is omitted or blank”; unit draft builder omits a cash reference | U/I | Pass |
+| AC-PAY-07 | Receipt/detail show method label and PAID/VOIDED | `sales.test.ts` “returns the sale…receipt projection”, “projects a voided sale…”, `receipt.spec.ts` labels for all four methods. **History-row part deferred to M6.** | I/E | Partial |
+| AC-PAY-08 | Payment breakdown report matches the fixture | **Deferred to M7** (`reports.payments`). | — | Deferred |
+| AC-PAY-09 | Void preserves tendered/change and marks VOIDED | Stored snapshot + receipt projection proven in `sales.test.ts` void projection; **the void action and its end-to-end check are deferred to M6.** | I | Partial |
+| AC-PAY-10 | No socket, terminal, scanner or payment API | `compliance.test.ts` “never references a scanner, cash drawer, card terminal or printer device”, “makes no network request from any process”, “does not depend on a payment gateway…” | U/M | Pass |
+| AC-PAY-11 | Tampered method value rejected in main | `sales.test.ts` unit schema `safeParse` for unknown methods; integration finalize rejects before writing | U/I | Pass |
+| AC-RCPT-01 | Draft visible and updates with each cart change | `receipt.test.ts` “buildDraftReceipt” suite; `sales.spec.ts` DRAFT receipt and totals following typed quantity | U/E | Pass |
+| AC-RCPT-02 | Completed receipt matches stored values | `sales.test.ts` “returns the sale, its items and the receipt projection” (receipt equals `sales.receipt`); `receipt.spec.ts` receipt number and ₱112.00 total | I/E | Pass |
+| AC-RCPT-03 | Cash tender/change; non-cash reference shown/omitted | `receipt.test.ts` cash + non-cash payment cases; `receipt.spec.ts` each method including references | U/E | Pass |
+| AC-RCPT-04 | Product edits never change a past receipt | `sales.test.ts` “renders only immutable snapshots after the product is renamed and repriced” | I | Pass |
+| AC-RCPT-05 | Voided receipt shows VOIDED, reason, actor, time, original amounts | Projection and renderer proven in `sales.test.ts` “projects a voided sale with its attribution and full name”; **end-to-end verification accompanies the M6 void flow.** | I | Partial |
+| AC-RCPT-06 | 20-item receipt scrolls, totals pinned | `receipt.spec.ts` “scrolls a 20-line receipt without displacing the totals” (scrollHeight > clientHeight, totals inside panel) | E | Pass |
+| AC-RCPT-07 | PDF/PNG use default names and match the preview | `receipt.spec.ts` real `%PDF-` file, 760 px PNG, `<receiptNo>.pdf/.png` paths; `receipt.test.ts` export renders the exact stored DTO and extension normalization | I/E | Pass |
+| AC-RCPT-08 | Export never opens a print dialog or calls a printer | `compliance.test.ts` print-dialog/device scans; `receipt.renderer.ts` uses only `printToPDF` (static assertion that it is the sole occurrence) | U/M | Pass |
+| AC-RCPT-09 | Cashier cannot read/export another cashier's or an older sale | `receipt.test.ts` unit visibility matrix; `sales.test.ts` Cashier own/other/previous-day; `receipt.test.ts` integration permission before dialog | U/I | Pass |
+| AC-RCPT-10 | Blank store fields leave no empty rows; missing logo is clean | `receipt.test.ts` draft store projection; `ReceiptDocument` conditional rows; `sales.spec.ts` header rendering | U/E/Manual | Pass |
+| AC-RCPT-11 | Legible at 360 px, no horizontal scroll | `sales.spec.ts` `expectLockedColumns` 360 px receipt column; `ReceiptDocument` max width 320 px | E | Pass |
+| AC-RCPT-12 | No network request to render, retrieve or export | `compliance.test.ts` network scan; receipt data comes from the same-process SQLite read | U/M | Pass |
 | AC-HIST-04 | Cashier scoping cannot be bypassed | `history.cashier-scope-enforced` | I | Spec |
 | AC-HIST-08/09 | Void restores once, is idempotent | `history.void-restores-stock-once`, `history.double-void-noop` | I | Spec |
 | AC-REP-02/03 | Report totals exact; voids excluded | `reports.fixture-totals`, `reports.voids-excluded` | I | Spec |
@@ -144,9 +164,9 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 
 | Rule | Evidence required before release |
 |---|---|
-| No hardware integration | Static scan for `serialport`, `usb`, `escpos`, `node-hid`, printer enums → no matches; manual audit (constitution Art. 8) |
-| No payment gateway | No `fetch`/`net`/`https`/provider SDKs in `dist/`; dependency allow-list review |
-| No printing | No `webContents.print`, `window.print`, `printToPDF` used for anything but a named file path; spy assertion |
+| No hardware integration | `compliance.test.ts` scan for `serialport`, `escpos`, `node-hid`, `usb-detection`, `navigator.serial`, `navigator.usb`, printer enums → no matches; manual audit (constitution Art. 8) |
+| No payment gateway | `compliance.test.ts` scan for `fetch`/`XMLHttpRequest`/`node:http(s)`/`node:net` and provider packages → no matches; dependency allow-list review |
+| No printing | No `window.print` or `webContents.print`; `printToPDF` appears only in `receipt.renderer.ts` and writes a named file (static assertions) |
 | Digital receipts only | Receipt component source + export tests |
 | Locked Sales layout | E2E DOM assertion of three columns at 1180 and 1920; screenshot review |
 | Sales immutable | Trigger tests + void-only service test |
@@ -162,7 +182,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | M2 | 12 | 12 | 0 | **Complete** (2026-12-10) — see `specs/review/m2-report.md`; Sales-grid clauses of AC-PROD-01/06 deferred to M4 |
 | M3 | 13 | 13 | 0 | **Complete** (2026-12-11) — see `specs/review/m3-report.md` |
 | M4 | 22 | 22 | 0 | **Complete** (2026-12-11) — see `specs/review/m4-report.md` |
-| M5 | 23 (payments + receipt) | — | — | |
+| M5 | 23 (payments + receipt) | 19 | 0 | **Complete** (2026-12-14) — see `specs/review/m5-report.md`; AC-PAY-07 (history row), AC-PAY-09 (void action) and AC-RCPT-05 (end-to-end void) are Partial pending M6, AC-PAY-08 Deferred to M7 |
 | M6 | 14 | — | — | |
 | M7 | 22 (dashboard + reports) | — | — | |
 | M8 | 25 (users + settings) | — | — | |

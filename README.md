@@ -5,15 +5,16 @@ inventory, payments recording, digital receipts, history, reporting, authenticat
 management — all through the graphical interface, with **no hardware integration of any kind**.
 
 > **Status: Phase 1–3 complete (specification). M0 (scaffold), M1 (authentication, onboarding,
-> app shell), M2 (product and category management), M3 (inventory management) and M4 (sales core)
-> implemented and verified.**
-> Next milestone: M5 — payment recording and digital receipt.
+> app shell), M2 (product and category management), M3 (inventory management), M4 (sales core) and
+> M5 (payment recording and digital receipt) implemented and verified.**
+> Next milestone: M6 — sales history and void.
 > See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md),
 > [`specs/review/m0-report.md`](specs/review/m0-report.md),
 > [`specs/review/m1-report.md`](specs/review/m1-report.md),
 > [`specs/review/m2-report.md`](specs/review/m2-report.md),
-> [`specs/review/m3-report.md`](specs/review/m3-report.md) and
-> [`specs/review/m4-report.md`](specs/review/m4-report.md).
+> [`specs/review/m3-report.md`](specs/review/m3-report.md),
+> [`specs/review/m4-report.md`](specs/review/m4-report.md) and
+> [`specs/review/m5-report.md`](specs/review/m5-report.md).
 
 ---
 

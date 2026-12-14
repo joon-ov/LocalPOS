@@ -1,4 +1,5 @@
 import { localDayKey } from './constants'
+import { formatCentavos } from './money'
 
 /**
  * Sales domain rules shared by main and the renderer (feature 03).
@@ -77,10 +78,21 @@ export function normalizePaymentReference(value: string | null | undefined): str
 export function paymentReferenceError(value: string): string | null {
   const reference = value.trim()
   if (reference.length > MAX_PAYMENT_REFERENCE_LENGTH) {
-    return `Use at most ${MAX_PAYMENT_REFERENCE_LENGTH} characters.`
+    return `Reference must be ${MAX_PAYMENT_REFERENCE_LENGTH} characters or fewer.`
   }
   if (!PRINTABLE_ASCII.test(reference)) {
-    return 'Use letters, numbers and ordinary symbols only.'
+    return 'Use letters, numbers and standard symbols only.'
   }
   return null
 }
+
+/** Exact shortfall copy used by the renderer and main (feature 06 §9). */
+export function cashShortfallMessage(
+  totalCentavos: number,
+  tenderedCentavos: number,
+): string {
+  return `Amount is ${formatCentavos(totalCentavos - tenderedCentavos)} short of the total.`
+}
+
+export const CASH_MISSING_MESSAGE = 'Enter the amount the customer gave.'
+export const CASH_TOO_LARGE_MESSAGE = 'That amount looks too large. Check the entry.'

@@ -13,10 +13,12 @@ import type {
   PosApi,
   Product,
   Result,
+  SaleDetail,
   SalesContext,
   Session,
   SessionEvent,
 } from '../shared/types'
+import type { ReceiptExportResult } from '../shared/receipt'
 import type {
   CategoriesListInput,
   CategoryCreateInput,
@@ -33,7 +35,10 @@ import type {
   ProductSetActiveInput,
   ProductUpdateInput,
   ProductsListInput,
+  ReceiptExportInput,
+  ReceiptShowInFolderInput,
   SaleFinalizeInput,
+  SaleGetInput,
   SetupInput,
 } from '../shared/schemas'
 
@@ -94,6 +99,13 @@ const api: PosApi = {
   salesContext: (): Promise<Result<SalesContext>> => ipcRenderer.invoke('sales.context'),
   salesFinalize: (input: SaleFinalizeInput): Promise<Result<FinalizeSaleResult>> =>
     ipcRenderer.invoke('sales.finalize', input),
+  salesGet: (input: SaleGetInput): Promise<Result<SaleDetail>> =>
+    ipcRenderer.invoke('sales.get', input),
+
+  receiptExport: (input: ReceiptExportInput): Promise<Result<ReceiptExportResult>> =>
+    ipcRenderer.invoke('receipt.export', input),
+  receiptShowInFolder: (input: ReceiptShowInFolderInput): Promise<Result<OkResult>> =>
+    ipcRenderer.invoke('receipt.showInFolder', input),
 }
 
 contextBridge.exposeInMainWorld('pos', Object.freeze(api))

@@ -94,4 +94,11 @@ export const api = {
   salesContext: () => call(() => window.pos.salesContext()),
   salesFinalize: (input: Parameters<typeof window.pos.salesFinalize>[0]) =>
     call(() => window.pos.salesFinalize(input)),
+  salesGet: (input: Parameters<typeof window.pos.salesGet>[0]) =>
+    call(() => window.pos.salesGet(input)),
+
+  receiptExport: (input: Parameters<typeof window.pos.receiptExport>[0]) =>
+    call(() => window.pos.receiptExport(input)),
+  receiptShowInFolder: (input: Parameters<typeof window.pos.receiptShowInFolder>[0]) =>
+    call(() => window.pos.receiptShowInFolder(input)),
 }

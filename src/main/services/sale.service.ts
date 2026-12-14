@@ -1,16 +1,27 @@
 import { randomUUID } from 'node:crypto'
-import { SETTING_KEYS } from '../../shared/constants'
-import type { Role } from '../../shared/constants'
+import { PAYMENT_METHOD_LABELS, SETTING_KEYS } from '../../shared/constants'
+import type { DiscountType, PaymentMethod, Role, SaleStatus } from '../../shared/constants'
 import { AppError } from '../../shared/errors'
-import { computeCartTotals, exceedsDiscountCap } from '../../shared/pricing'
+import { computeCartTotals, discountLabel, exceedsDiscountCap } from '../../shared/pricing'
 import type { DiscountConfig, PricedLine, TaxConfig } from '../../shared/pricing'
 import {
+  canViewReceipt,
+  receiptStatusFromSale,
+} from '../../shared/receipt'
+import type { ReceiptDTO, ReceiptItem, ReceiptVoid } from '../../shared/receipt'
+import {
+  cashShortfallMessage,
   formatReceiptNo,
   normalizePaymentReference,
   receiptDayKey,
 } from '../../shared/sales'
 import type { SaleFinalizeInput } from '../../shared/schemas'
-import type { FinalizeSaleResult, SalesContext } from '../../shared/types'
+import type {
+  FinalizeSaleResult,
+  SaleDetail,
+  SaleDetailItem,
+  SalesContext,
+} from '../../shared/types'
 import type { DatabasePort } from '../db/port'
 import { withTransaction } from '../db/transaction'
 import type { AuditService } from './audit.service'
@@ -32,6 +43,41 @@ interface SaleProductRow {
   track_inventory: number
   stock_qty: number
   is_active: number
+}
+
+interface SaleRecordRow {
+  id: string
+  receipt_no: string
+  cashier_id: string
+  cashier_name: string
+  subtotal_centavos: number
+  discount_type: string
+  discount_value: number
+  discount_centavos: number
+  tax_rate_bp: number
+  tax_inclusive: number
+  tax_centavos: number
+  total_centavos: number
+  item_count: number
+  payment_method: string
+  status: string
+  amount_tendered_centavos: number | null
+  change_centavos: number | null
+  payment_reference: string | null
+  void_reason: string | null
+  voided_at: string | null
+  created_at: string
+  voided_by_name: string | null
+}
+
+interface SaleItemRecordRow {
+  product_id: string
+  product_name: string
+  sku: string
+  unit_price_centavos: number
+  quantity: number
+  line_total_centavos: number
+  position: number
 }
 
 const CART_STALE_MESSAGE =
@@ -70,6 +116,146 @@ export class SaleService {
         role === 'CASHIER'
           ? this.settings.getInt(SETTING_KEYS.maxCashierDiscountPercent, 10)
           : null,
+    }
+  }
+
+  /**
+   * Full sale record plus its receipt projection (feature 07 §7). Item lines
+   * are always read from the immutable `sale_items` snapshots; only the store
+   * header and footer come from current settings.
+   */
+  get(saleId: string, actor: SaleActor): SaleDetail {
+    const row = this.db
+      .prepare(
+        `SELECT s.id, s.receipt_no, s.cashier_id, s.cashier_name, s.subtotal_centavos,
+                s.discount_type, s.discount_value, s.discount_centavos, s.tax_rate_bp,
+                s.tax_inclusive, s.tax_centavos, s.total_centavos, s.item_count,
+                s.payment_method, s.status, s.amount_tendered_centavos, s.change_centavos,
+                s.payment_reference, s.void_reason, s.voided_at, s.created_at,
+                u.full_name AS voided_by_name
+           FROM sales s
+           LEFT JOIN users u ON u.id = s.voided_by
+          WHERE s.id = ?`,
+      )
+      .get<SaleRecordRow>(saleId)
+
+    if (!row) throw new AppError('NOT_FOUND', 'Receipt not found.')
+    if (
+      !canViewReceipt(actor.role, actor.id, {
+        cashierId: row.cashier_id,
+        createdAt: row.created_at,
+      })
+    ) {
+      throw new AppError('FORBIDDEN', 'You do not have permission to view that receipt.')
+    }
+
+    const items = this.db
+      .prepare(
+        `SELECT product_id, product_name, sku, unit_price_centavos, quantity,
+                line_total_centavos, position
+           FROM sale_items
+          WHERE sale_id = ?
+          ORDER BY position`,
+      )
+      .all<SaleItemRecordRow>(saleId)
+      .map<SaleDetailItem>((item) => ({
+        productId: item.product_id,
+        name: item.product_name,
+        sku: item.sku,
+        quantity: Number(item.quantity),
+        unitPriceCentavos: Number(item.unit_price_centavos),
+        lineTotalCentavos: Number(item.line_total_centavos),
+        position: Number(item.position),
+      }))
+
+    return {
+      id: row.id,
+      receiptNo: row.receipt_no,
+      status: row.status as SaleStatus,
+      createdAt: row.created_at,
+      cashierId: row.cashier_id,
+      cashierName: row.cashier_name,
+      subtotalCentavos: Number(row.subtotal_centavos),
+      discountType: row.discount_type as DiscountType,
+      discountValue: Number(row.discount_value),
+      discountCentavos: Number(row.discount_centavos),
+      taxRateBp: Number(row.tax_rate_bp),
+      taxInclusive: Number(row.tax_inclusive) === 1,
+      taxCentavos: Number(row.tax_centavos),
+      totalCentavos: Number(row.total_centavos),
+      itemCount: Number(row.item_count),
+      paymentMethod: row.payment_method as PaymentMethod,
+      amountTenderedCentavos:
+        row.amount_tendered_centavos === null ? null : Number(row.amount_tendered_centavos),
+      changeCentavos: row.change_centavos === null ? null : Number(row.change_centavos),
+      paymentReference: row.payment_reference,
+      void: this.voidFromRow(row),
+      items,
+      receipt: this.receiptFromRow(row, items),
+    }
+  }
+
+  /** Receipt projection for one sale, permission-checked exactly like `get`. */
+  receipt(saleId: string, actor: SaleActor): ReceiptDTO {
+    return this.get(saleId, actor).receipt
+  }
+
+  private voidFromRow(row: SaleRecordRow): ReceiptVoid | null {
+    if (row.status !== 'VOIDED') return null
+    return {
+      reason: row.void_reason ?? '',
+      byName: row.voided_by_name ?? 'Unknown',
+      at: row.voided_at ?? '',
+    }
+  }
+
+  private receiptFromRow(row: SaleRecordRow, items: readonly SaleDetailItem[]): ReceiptDTO {
+    const profile = this.settings.storeProfile()
+    const method = row.payment_method as PaymentMethod
+    const receiptItems: ReceiptItem[] = items.map((item) => ({
+      name: item.name,
+      sku: item.sku,
+      quantity: item.quantity,
+      unitPriceCentavos: item.unitPriceCentavos,
+      lineTotalCentavos: item.lineTotalCentavos,
+    }))
+
+    return {
+      store: {
+        name: profile.name,
+        address: profile.address,
+        contact: profile.contact,
+        tin: profile.tin,
+        // Logo rendering is deferred to Settings (M8).
+        logoDataUrl: null,
+      },
+      receiptNo: row.receipt_no,
+      status: receiptStatusFromSale(row.status as SaleStatus),
+      createdAt: row.created_at,
+      cashierName: row.cashier_name,
+      payment: {
+        method,
+        methodLabel: PAYMENT_METHOD_LABELS[method],
+        amountTenderedCentavos:
+          row.amount_tendered_centavos === null ? null : Number(row.amount_tendered_centavos),
+        changeCentavos: row.change_centavos === null ? null : Number(row.change_centavos),
+        reference: row.payment_reference,
+      },
+      items: receiptItems,
+      totals: {
+        subtotalCentavos: Number(row.subtotal_centavos),
+        discountCentavos: Number(row.discount_centavos),
+        discountLabel: discountLabel({
+          type: row.discount_type as DiscountType,
+          value: Number(row.discount_value),
+        }),
+        taxCentavos: Number(row.tax_centavos),
+        taxRateBp: Number(row.tax_rate_bp),
+        taxInclusive: Number(row.tax_inclusive) === 1,
+        totalCentavos: Number(row.total_centavos),
+      },
+      void: this.voidFromRow(row),
+      footer: profile.receiptFooter,
     }
   }
 
@@ -173,7 +359,7 @@ export class SaleService {
     if (input.payment.method === 'CASH') {
       const tendered = input.payment.amountTenderedCentavos ?? 0
       if (tendered < totals.totalCentavos) {
-        const message = 'Cash tendered must cover the total.'
+        const message = cashShortfallMessage(totals.totalCentavos, tendered)
         throw new AppError('VALIDATION_ERROR', message, {
           'payment.amountTenderedCentavos': message,
         })

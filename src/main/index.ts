@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu, protocol, session } from 'electron'
+import { app, BrowserWindow, dialog, Menu, protocol, session, shell } from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -18,6 +18,8 @@ import { CategoryService } from './services/category.service'
 import { ProductService } from './services/product.service'
 import { InventoryService } from './services/inventory.service'
 import { SaleService } from './services/sale.service'
+import { ReceiptExportService } from './services/receipt.service'
+import { ChromiumReceiptRenderer } from './services/receipt.renderer'
 import { ImageService } from './services/image.service'
 import { ChromiumImageTranscoder } from './services/image.transcoder'
 import { APP_NAME, DB_FILE_NAME } from '../shared/constants'
@@ -53,6 +55,9 @@ const userDataOverride = process.env.POS_USER_DATA
 if (userDataOverride && userDataOverride.trim() !== '') {
   app.setPath('userData', userDataOverride)
 }
+
+/** Test-only: bypass the native save dialog and write receipts to this folder. */
+const receiptDirOverride = process.env.POS_E2E_RECEIPT_DIR
 
 function resolveDbPath(): string {
   const override = process.env.POS_DB_PATH
@@ -263,6 +268,36 @@ if (!gotLock) {
     const products = new ProductService(opened.db, opened.settings, audit, images)
     const inventory = new InventoryService(opened.db, audit)
     const sales = new SaleService(opened.db, opened.settings, audit)
+    const receipts = new ReceiptExportService({
+      sales,
+      renderer: new ChromiumReceiptRenderer({
+        devUrl: rendererDevUrl ?? null,
+        filePath: join(__dirname, '../renderer/export.html'),
+      }),
+      chooseSavePath: async (defaultName, format) => {
+        if (receiptDirOverride && receiptDirOverride.trim() !== '') {
+          mkdirSync(receiptDirOverride, { recursive: true })
+          return join(receiptDirOverride, defaultName)
+        }
+        const options = {
+          title: `Save receipt as ${format.toUpperCase()}`,
+          defaultPath: join(app.getPath('documents'), defaultName),
+          filters: [
+            {
+              name: format === 'pdf' ? 'PDF document' : 'PNG image',
+              extensions: [format],
+            },
+          ],
+        }
+        const result =
+          mainWindow && !mainWindow.isDestroyed()
+            ? await dialog.showSaveDialog(mainWindow, options)
+            : await dialog.showSaveDialog(options)
+        return result.canceled || !result.filePath ? null : result.filePath
+      },
+      showItemInFolder: (path) => shell.showItemInFolder(path),
+      logger,
+    })
 
     protocol.handle(IMAGE_SCHEME, (request) => {
       let url: URL
@@ -297,6 +332,7 @@ if (!gotLock) {
       images,
       inventory,
       sales,
+      receipts,
       logger,
       trustedOrigins: trustedOrigins(),
       appVersion: app.getVersion(),

@@ -1,7 +1,24 @@
 import { AppError } from '../../shared/errors'
-import { saleFinalizeInputSchema } from '../../shared/schemas'
-import type { SaleFinalizeInput } from '../../shared/schemas'
-import type { FinalizeSaleResult, SalesContext, Session } from '../../shared/types'
+import type { ReceiptExportResult } from '../../shared/receipt'
+import {
+  receiptExportInputSchema,
+  receiptShowInFolderInputSchema,
+  saleFinalizeInputSchema,
+  saleGetInputSchema,
+} from '../../shared/schemas'
+import type {
+  ReceiptExportInput,
+  ReceiptShowInFolderInput,
+  SaleFinalizeInput,
+  SaleGetInput,
+} from '../../shared/schemas'
+import type {
+  FinalizeSaleResult,
+  OkResult,
+  SaleDetail,
+  SalesContext,
+  Session,
+} from '../../shared/types'
 import type { SaleActor } from '../services/sale.service'
 import type { IpcContext } from './context'
 import { registerHandler } from './guard'
@@ -16,7 +33,7 @@ function saleActor(session: Session | null): SaleActor {
   }
 }
 
-/** Sales channels (architecture §4.2). Any signed-in role may sell. */
+/** Sales and receipt channels (architecture §4.2). Any signed-in role may sell. */
 export function registerSalesIpc(context: IpcContext): void {
   registerHandler<void, SalesContext>(
     'sales.context',
@@ -29,5 +46,26 @@ export function registerSalesIpc(context: IpcContext): void {
     context,
     (input, ctx, session) => ctx.sales.finalize(input, saleActor(session)),
     { schema: saleFinalizeInputSchema },
+  )
+
+  registerHandler<SaleGetInput, SaleDetail>(
+    'sales.get',
+    context,
+    (input, ctx, session) => ctx.sales.get(input.saleId, saleActor(session)),
+    { schema: saleGetInputSchema },
+  )
+
+  registerHandler<ReceiptExportInput, ReceiptExportResult>(
+    'receipt.export',
+    context,
+    (input, ctx, session) => ctx.receipts.export(input, saleActor(session)),
+    { schema: receiptExportInputSchema },
+  )
+
+  registerHandler<ReceiptShowInFolderInput, OkResult>(
+    'receipt.showInFolder',
+    context,
+    (input, ctx) => ctx.receipts.showInFolder(input.path),
+    { schema: receiptShowInFolderInputSchema },
   )
 }
