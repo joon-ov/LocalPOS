@@ -101,16 +101,16 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-PAY-04 | Non-cash stores null tendered/change | `sales.test.ts` “records a %s payment…” (`amount_tendered_centavos`/`change_centavos` null); `receipt.test.ts` “keeps a non-cash reference and omits cash fields” | U/I | Pass |
 | AC-PAY-05 | 40-char reference accepted, 41 rejected | `sales.test.ts` unit “accepts printable ASCII up to 40 characters”; schema rejection of 41 chars + invalid characters | U/I | Pass |
 | AC-PAY-06 | Blank reference stored as null and omitted | `sales.test.ts` “stores no reference when it is omitted or blank”; unit draft builder omits a cash reference | U/I | Pass |
-| AC-PAY-07 | Receipt/detail show method label and PAID/VOIDED | `sales.test.ts` “returns the sale…receipt projection”, “projects a voided sale…”, `receipt.spec.ts` labels for all four methods. **History-row part deferred to M6.** | I/E | Partial |
+| AC-PAY-07 | Receipt/detail show method label and PAID/VOIDED | `sales.test.ts` receipt projection + void projection; `receipt.spec.ts` labels for all four methods; `history.spec.ts` history row shows status and detail shows method/status. | I/E | Pass |
 | AC-PAY-08 | Payment breakdown report matches the fixture | **Deferred to M7** (`reports.payments`). | — | Deferred |
-| AC-PAY-09 | Void preserves tendered/change and marks VOIDED | Stored snapshot + receipt projection proven in `sales.test.ts` void projection; **the void action and its end-to-end check are deferred to M6.** | I | Partial |
+| AC-PAY-09 | Void preserves tendered/change and marks VOIDED | `sales.test.ts` void restores stock once / rejects second void and preserves amounts; `history.spec.ts` manager void flow marks VOIDED and shows reason. | I/E | Pass |
 | AC-PAY-10 | No socket, terminal, scanner or payment API | `compliance.test.ts` “never references a scanner, cash drawer, card terminal or printer device”, “makes no network request from any process”, “does not depend on a payment gateway…” | U/M | Pass |
 | AC-PAY-11 | Tampered method value rejected in main | `sales.test.ts` unit schema `safeParse` for unknown methods; integration finalize rejects before writing | U/I | Pass |
 | AC-RCPT-01 | Draft visible and updates with each cart change | `receipt.test.ts` “buildDraftReceipt” suite; `sales.spec.ts` DRAFT receipt and totals following typed quantity | U/E | Pass |
 | AC-RCPT-02 | Completed receipt matches stored values | `sales.test.ts` “returns the sale, its items and the receipt projection” (receipt equals `sales.receipt`); `receipt.spec.ts` receipt number and ₱112.00 total | I/E | Pass |
 | AC-RCPT-03 | Cash tender/change; non-cash reference shown/omitted | `receipt.test.ts` cash + non-cash payment cases; `receipt.spec.ts` each method including references | U/E | Pass |
 | AC-RCPT-04 | Product edits never change a past receipt | `sales.test.ts` “renders only immutable snapshots after the product is renamed and repriced” | I | Pass |
-| AC-RCPT-05 | Voided receipt shows VOIDED, reason, actor, time, original amounts | Projection and renderer proven in `sales.test.ts` “projects a voided sale with its attribution and full name”; **end-to-end verification accompanies the M6 void flow.** | I | Partial |
+| AC-RCPT-05 | Voided receipt shows VOIDED, reason, actor, time, original amounts | `sales.test.ts` voided projection; `receipt.test.ts` receipt void rendering contract; `history.spec.ts` voided receipt shows VOIDED + reason in detail. | I/E | Pass |
 | AC-RCPT-06 | 20-item receipt scrolls, totals pinned | `receipt.spec.ts` “scrolls a 20-line receipt without displacing the totals” (scrollHeight > clientHeight, totals inside panel) | E | Pass |
 | AC-RCPT-07 | PDF/PNG use default names and match the preview | `receipt.spec.ts` real `%PDF-` file, 760 px PNG, `<receiptNo>.pdf/.png` paths; `receipt.test.ts` export renders the exact stored DTO and extension normalization | I/E | Pass |
 | AC-RCPT-08 | Export never opens a print dialog or calls a printer | `compliance.test.ts` print-dialog/device scans; `receipt.renderer.ts` uses only `printToPDF` (static assertion that it is the sole occurrence) | U/M | Pass |
@@ -118,8 +118,9 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-RCPT-10 | Blank store fields leave no empty rows; missing logo is clean | `receipt.test.ts` draft store projection; `ReceiptDocument` conditional rows; `sales.spec.ts` header rendering | U/E/Manual | Pass |
 | AC-RCPT-11 | Legible at 360 px, no horizontal scroll | `sales.spec.ts` `expectLockedColumns` 360 px receipt column; `ReceiptDocument` max width 320 px | E | Pass |
 | AC-RCPT-12 | No network request to render, retrieve or export | `compliance.test.ts` network scan; receipt data comes from the same-process SQLite read | U/M | Pass |
-| AC-HIST-04 | Cashier scoping cannot be bypassed | `history.cashier-scope-enforced` | I | Spec |
-| AC-HIST-08/09 | Void restores once, is idempotent | `history.void-restores-stock-once`, `history.double-void-noop` | I | Spec |
+| AC-HIST-04 | Cashier scoping cannot be bypassed | `sales.test.ts` "scopes a cashier to own sales on the current local day"; IPC guard + `canViewReceipt` current-day check for detail/export. | I | Pass |
+| AC-HIST-01/02/03 | List filter, open detail, read-only | `sales.test.ts` list filters/pagination; `history.spec.ts` opens detail and shows receipt/items. | I/E | Pass |
+| AC-HIST-07/08/09/10/11 | Void requires reason+confirmation, restores once, idempotent, audited, stock unchanged on failed void | `sales.test.ts` void success/restores/second-void rejection; `history.spec.ts` manager void flow; audit row asserted. | I/E | Pass |
 | AC-REP-02/03 | Report totals exact; voids excluded | `reports.fixture-totals`, `reports.voids-excluded` | I | Spec |
 | AC-REP-12 | Report performance budget | `reports.30-day-under-500ms` | I/perf | Spec |
 | AC-USER-04/05 | Self and last Admin protected | `users.self-protection`, `users.last-admin-guard` | I | Spec |
@@ -182,7 +183,8 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | M2 | 12 | 12 | 0 | **Complete** (2026-12-10) — see `specs/review/m2-report.md`; Sales-grid clauses of AC-PROD-01/06 deferred to M4 |
 | M3 | 13 | 13 | 0 | **Complete** (2026-12-11) — see `specs/review/m3-report.md` |
 | M4 | 22 | 22 | 0 | **Complete** (2026-12-11) — see `specs/review/m4-report.md` |
-| M5 | 23 (payments + receipt) | 19 | 0 | **Complete** (2026-12-14) — see `specs/review/m5-report.md`; AC-PAY-07 (history row), AC-PAY-09 (void action) and AC-RCPT-05 (end-to-end void) are Partial pending M6, AC-PAY-08 Deferred to M7 |
+| M5 | 23 (payments + receipt) | 19 | 0 | **Complete** (2026-12-14) — see `specs/review/m5-report.md`; AC-PAY-08 Deferred to M7; AC-PAY-07/09 and AC-RCPT-05 closed by M6. |
+| M6 | 12 (history + void) | 12 | 0 | **Complete** (2026-12-15) — see `specs/review/m6-report.md` |
 | M6 | 14 | — | — | |
 | M7 | 22 (dashboard + reports) | — | — | |
 | M8 | 25 (users + settings) | — | — | |

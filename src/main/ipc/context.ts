@@ -7,6 +7,7 @@ import type { InventoryService } from '../services/inventory.service'
 import type { Logger } from '../logger'
 import type { ProductService } from '../services/product.service'
 import type { ReceiptExportService } from '../services/receipt.service'
+import type { SalesCsvExportService } from '../services/sales-export.service'
 import type { SaleService } from '../services/sale.service'
 import type { SessionService } from '../services/session.service'
 import type { SettingsService } from '../services/settings.service'
@@ -23,6 +24,7 @@ export interface IpcContext {
   images: ImageService
   inventory: InventoryService
   sales: SaleService
+  salesExport: SalesCsvExportService
   receipts: ReceiptExportService
   logger: Logger
   /** Exact URL prefixes accepted as the renderer frame (dev server or file://). */

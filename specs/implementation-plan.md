@@ -200,22 +200,26 @@ deferred criteria.
 
 ### M6 — Sales history and void
 
-**Specs:** `features/08-sales-history.md`
+**Status:** Complete (2026-12-15) — evidence in `specs/review/m6-report.md`.
+
+**Specs:** `features/08-sales-history.md` (v1.1)
 **Deliverables**
 - History list with date/cashier/method/status filters, pagination, receipt search.
-- Cashier scoping (own, current day) enforced in main.
-- Sale detail with receipt + metadata.
-- Void flow: reason, typed confirmation, stock restoration, status/audit update, idempotency.
-- CSV export of the filtered list.
+- Cashier scoping (own, current local day) enforced in main for list/detail/export.
+- Sale detail with receipt + metadata and Save PDF/PNG.
+- Void flow: reason, typed `VOID` confirmation, stock restoration (tracked lines only), status/audit
+  update, idempotency (`SALE_ALREADY_VOIDED`).
+- CSV export of the filtered list (Manager/Admin) via save dialog.
 
 **Tests**
-- Integration: cashier cannot read another cashier's sale; void restores stock exactly once;
-  double void → `SALE_ALREADY_VOIDED`; voided sales excluded from revenue but present in history;
-  void permission matrix.
-- E2E: manager voids a sale → stock returns → receipt shows VOIDED.
+- Integration: list pagination/filters; cashier scope clamped to self + current local day; void
+  restores tracked stock once and records VOID_RETURN movement + SALE_VOIDED audit; double void
+  rejected; CSV export writes file and enforces exported-path allowlist (`tests/integration/sales.test.ts`).
+- E2E: manager voids a sale from History → receipt shows VOIDED + reason, stock restored in DB
+  (`tests/e2e/history.spec.ts`).
 
 **Exit criteria:** history is complete and immutable; voids are attributable and reversible only by
-a new sale.
+a new sale. **Met.**
 
 **Estimate:** 2 days.
 

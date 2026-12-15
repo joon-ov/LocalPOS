@@ -37,8 +37,11 @@ import type {
   ProductsListInput,
   ReceiptExportInput,
   ReceiptShowInFolderInput,
+  SaleExportCsvInput,
   SaleFinalizeInput,
   SaleGetInput,
+  SaleListInput,
+  SaleVoidInput,
   SetupInput,
 } from '../shared/schemas'
 
@@ -101,6 +104,10 @@ const api: PosApi = {
     ipcRenderer.invoke('sales.finalize', input),
   salesGet: (input: SaleGetInput): Promise<Result<SaleDetail>> =>
     ipcRenderer.invoke('sales.get', input),
+  salesList: (input: SaleListInput) => ipcRenderer.invoke('sales.list', input),
+  salesCashiers: () => ipcRenderer.invoke('sales.cashiers'),
+  salesVoid: (input: SaleVoidInput) => ipcRenderer.invoke('sales.void', input),
+  salesExportCsv: (input: SaleExportCsvInput) => ipcRenderer.invoke('sales.exportCsv', input),
 
   receiptExport: (input: ReceiptExportInput): Promise<Result<ReceiptExportResult>> =>
     ipcRenderer.invoke('receipt.export', input),

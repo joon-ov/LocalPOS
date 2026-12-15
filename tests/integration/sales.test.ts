@@ -1131,3 +1131,279 @@ describe('sales.get and the receipt projection', () => {
     expect(error.message).toBe('Receipt not found.')
   })
 })
+describe('sales history list (M6)', () => {
+  it('lists sales newest first and paginates', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 2, 10, 9, 0, 0))
+      for (let i = 0; i < 26; i += 1) {
+        const product = createProduct({ name: `Item ${i}`, initialStock: 50 })
+        vi.setSystemTime(new Date(2026, 2, 10, 9, i, 0))
+        sales.finalize(
+          cashSale(
+            [{ productId: product.id, quantity: 1 }],
+            { subtotalCentavos: 12_000, discountCentavos: 0, taxCentavos: 1_440, totalCentavos: 13_440 },
+            13_440,
+          ),
+          CASHIER,
+        )
+      }
+
+      const page1 = sales.list({ from: '2026-03-10', to: '2026-03-10', status: 'ALL', page: 1 }, ADMIN)
+      expect(page1.total).toBe(26)
+      expect(page1.pageSize).toBe(25)
+      expect(page1.totalPages).toBe(2)
+      expect(page1.rows).toHaveLength(25)
+      expect((page1.rows[0]?.createdAt ?? '') >= (page1.rows[1]?.createdAt ?? '')).toBe(true)
+
+      const page2 = sales.list({ from: '2026-03-10', to: '2026-03-10', status: 'ALL', page: 2 }, ADMIN)
+      expect(page2.page).toBe(2)
+      expect(page2.rows).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('scopes a cashier to own sales on the current local day', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 2, 10, 10, 0, 0))
+      const product = createProduct({ name: 'Mine', initialStock: 10 })
+      const mine = sales.finalize(
+        cashSale(
+          [{ productId: product.id, quantity: 1 }],
+          { subtotalCentavos: 12_000, discountCentavos: 0, taxCentavos: 1_440, totalCentavos: 13_440 },
+          13_440,
+        ),
+        CASHIER,
+      )
+
+      const otherProduct = createProduct({ name: 'Other', initialStock: 10 })
+      sales.finalize(
+        cashSale(
+          [{ productId: otherProduct.id, quantity: 1 }],
+          { subtotalCentavos: 12_000, discountCentavos: 0, taxCentavos: 1_440, totalCentavos: 13_440 },
+          13_440,
+        ),
+        MANAGER,
+      )
+
+      // Previous day, same cashier — must not appear.
+      vi.setSystemTime(new Date(2026, 2, 9, 10, 0, 0))
+      const oldProduct = createProduct({ name: 'Old', initialStock: 10 })
+      sales.finalize(
+        cashSale(
+          [{ productId: oldProduct.id, quantity: 1 }],
+          { subtotalCentavos: 12_000, discountCentavos: 0, taxCentavos: 1_440, totalCentavos: 13_440 },
+          13_440,
+        ),
+        CASHIER,
+      )
+
+      vi.setSystemTime(new Date(2026, 2, 10, 12, 0, 0))
+      const result = sales.list(
+        { from: '2020-01-01', to: '2030-01-01', status: 'ALL', page: 1, cashierId: MANAGER.id },
+        CASHIER,
+      )
+      expect(result.total).toBe(1)
+      expect(result.rows[0]?.id).toBe(mine.saleId)
+      expect(result.rows[0]?.cashierId).toBe(CASHIER.id)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('filters by receipt number, method and status for managers', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 2, 10, 9, 0, 0))
+      const product = createProduct({ name: 'Filterable', initialStock: 10 })
+      const cashSaleResult = sales.finalize(
+        cashSale(
+          [{ productId: product.id, quantity: 1 }],
+          { subtotalCentavos: 12_000, discountCentavos: 0, taxCentavos: 1_440, totalCentavos: 13_440 },
+          13_440,
+        ),
+        CASHIER,
+      )
+      const gcash = sales.finalize(
+        {
+          items: [{ productId: product.id, quantity: 1 }],
+          discount: noDiscount(),
+          expected: { subtotalCentavos: 12_000, discountCentavos: 0, taxCentavos: 1_440, totalCentavos: 13_440 },
+          payment: { method: 'GCASH', reference: 'REF-1' },
+        },
+        MANAGER,
+      )
+      sales.voidSale({ saleId: gcash.saleId, reason: 'Customer changed mind', confirmWord: 'VOID' }, MANAGER)
+
+      const byReceipt = sales.list(
+        { from: '2026-03-10', to: '2026-03-10', status: 'ALL', page: 1, receiptQuery: cashSaleResult.receiptNo.slice(-4) },
+        MANAGER,
+      )
+      expect(byReceipt.rows.map((r) => r.id)).toEqual([cashSaleResult.saleId])
+
+      const byMethod = sales.list(
+        { from: '2026-03-10', to: '2026-03-10', status: 'ALL', page: 1, method: 'GCASH' },
+        MANAGER,
+      )
+      expect(byMethod.rows).toHaveLength(1)
+      expect(byMethod.rows[0]?.id).toBe(gcash.saleId)
+
+      const voided = sales.list(
+        { from: '2026-03-10', to: '2026-03-10', status: 'VOIDED', page: 1 },
+        MANAGER,
+      )
+      expect(voided.rows).toHaveLength(1)
+      expect(voided.rows[0]?.status).toBe('VOIDED')
+      expect(voided.rows[0]?.voidReason).toBe('Customer changed mind')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('void sale (M6)', () => {
+  it('voids a completed tracked sale, restores stock, records movement and audit', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 2, 10, 10, 0, 0))
+      const tracked = createProduct({ name: 'Tracked', initialStock: 5 })
+      const untracked = createProduct({ name: 'Service', initialStock: 0, trackInventory: false })
+      const finalized = sales.finalize(
+        cashSale(
+          [
+            { productId: tracked.id, quantity: 2 },
+            { productId: untracked.id, quantity: 1 },
+          ],
+          { subtotalCentavos: 36_000, discountCentavos: 0, taxCentavos: 4_320, totalCentavos: 40_320 },
+          45_000,
+        ),
+        CASHIER,
+      )
+      expect(stockQty(tracked.id)).toBe(3)
+
+      const voided = sales.voidSale(
+        { saleId: finalized.saleId, reason: 'Customer changed mind', confirmWord: 'VOID' },
+        MANAGER,
+      )
+
+      expect(voided.status).toBe('VOIDED')
+      expect(voided.void).toEqual({
+        reason: 'Customer changed mind',
+        byName: MANAGER.id, // fixture stores full_name as id
+        at: new Date(2026, 2, 10, 10, 0, 0).toISOString(),
+      })
+      expect(voided.receipt.status).toBe('VOIDED')
+      expect(voided.receipt.void?.reason).toBe('Customer changed mind')
+
+      expect(stockQty(tracked.id)).toBe(5)
+      expect(stockQty(untracked.id)).toBe(0)
+
+      const movements = db
+        .prepare(
+          `SELECT type, quantity_delta, stock_before, stock_after, reference_id
+             FROM inventory_movements
+            WHERE product_id = ? AND reference_id = ?
+            ORDER BY created_at, type`,
+        )
+        .all<{ type: string; quantity_delta: number; stock_before: number; stock_after: number; reference_id: string }>(tracked.id, finalized.saleId)
+      expect(movements).toEqual([
+        { type: 'SALE', quantity_delta: -2, stock_before: 5, stock_after: 3, reference_id: finalized.saleId },
+        { type: 'VOID_RETURN', quantity_delta: 2, stock_before: 3, stock_after: 5, reference_id: finalized.saleId },
+      ])
+
+      const untrackedMovements = db
+        .prepare(`SELECT COUNT(*) AS total FROM inventory_movements WHERE product_id = ?`)
+        .get<{ total: number }>(untracked.id)
+      expect(Number(untrackedMovements?.total ?? 0)).toBe(0)
+
+      const auditRow = db
+        .prepare(`SELECT action, details FROM audit_log WHERE action = 'SALE_VOIDED' AND entity_id = ?`)
+        .get<{ action: string; details: string }>(finalized.saleId)
+      expect(auditRow?.action).toBe('SALE_VOIDED')
+      expect(JSON.parse(auditRow?.details ?? '{}')).toMatchObject({
+        receiptNo: finalized.receiptNo,
+        reason: 'Customer changed mind',
+        restoredLines: 1,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('rejects a second void attempt', () => {
+    const product = createProduct({ name: 'Once', initialStock: 5 })
+    const finalized = sales.finalize(
+      cashSale(
+        [{ productId: product.id, quantity: 1 }],
+        { subtotalCentavos: 12_000, discountCentavos: 0, taxCentavos: 1_440, totalCentavos: 13_440 },
+        13_440,
+      ),
+      CASHIER,
+    )
+    sales.voidSale({ saleId: finalized.saleId, reason: 'Mistake', confirmWord: 'VOID' }, MANAGER)
+
+    const error = capture(() =>
+      sales.voidSale({ saleId: finalized.saleId, reason: 'Again', confirmWord: 'VOID' }, MANAGER),
+    )
+    expect(error.code).toBe('SALE_ALREADY_VOIDED')
+    expect(stockQty(product.id)).toBe(5)
+  })
+})
+describe('sales CSV export (M6)', () => {
+  it('exports scoped rows to CSV and allows show-in-folder only for exported paths', async () => {
+    const { SalesCsvExportService } = await import('../../src/main/services/sales-export.service')
+    const { mkdtempSync, readFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 2, 10, 10, 0, 0))
+      const product = createProduct({ name: 'Exported', initialStock: 5 })
+      const sale = sales.finalize(
+        cashSale(
+          [{ productId: product.id, quantity: 1 }],
+          { subtotalCentavos: 12_000, discountCentavos: 0, taxCentavos: 1_440, totalCentavos: 13_440 },
+          13_440,
+        ),
+        CASHIER,
+      )
+
+      const dir = mkdtempSync(join(tmpdir(), 'pos-csv-'))
+      const target = join(dir, 'sales.csv')
+      let shown: string | null = null
+      const service = new SalesCsvExportService({
+        sales,
+        chooseSavePath: async () => target,
+        showItemInFolder: (path) => {
+          shown = path
+        },
+        logger: { info() {}, warn() {}, error() {} } as never,
+      })
+
+      const result = await service.export(
+        { from: '2026-03-10', to: '2026-03-10', status: 'ALL', page: 1 },
+        MANAGER,
+      )
+      expect(result.cancelled).toBe(false)
+      if (result.cancelled) throw new Error('expected export')
+      expect(result.path).toBe(target)
+
+      const csv = readFileSync(target, 'utf8')
+      expect(csv).toContain('Receipt No,Date/Time,Cashier')
+      expect(csv).toContain(sale.receiptNo)
+      expect(csv).toContain('Cara Cashier')
+      expect(csv).toContain('COMPLETED')
+
+      expect(service.showInFolder(target)).toEqual({ ok: true })
+      expect(shown).toBe(target)
+
+      const err = capture(() => service.showInFolder(join(dir, 'other.csv')))
+      expect(err.code).toBe('FORBIDDEN')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

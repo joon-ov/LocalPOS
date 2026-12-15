@@ -6,8 +6,8 @@ management — all through the graphical interface, with **no hardware integrati
 
 > **Status: Phase 1–3 complete (specification). M0 (scaffold), M1 (authentication, onboarding,
 > app shell), M2 (product and category management), M3 (inventory management), M4 (sales core) and
-> M5 (payment recording and digital receipt) implemented and verified.**
-> Next milestone: M6 — sales history and void.
+> M6 (sales history and void) implemented and verified.**
+> Next milestone: M7 — dashboard and reports.
 > See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md),
 > [`specs/review/m0-report.md`](specs/review/m0-report.md),
 > [`specs/review/m1-report.md`](specs/review/m1-report.md),

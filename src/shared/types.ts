@@ -19,8 +19,11 @@ import type {
   ProductsListInput,
   ReceiptExportInput,
   ReceiptShowInFolderInput,
+  SaleExportCsvInput,
   SaleFinalizeInput,
   SaleGetInput,
+  SaleListInput,
+  SaleVoidInput,
   SetupInput,
 } from './schemas'
 import type { AppErrorPayload } from './errors'
@@ -274,6 +277,44 @@ export interface SaleDetail {
   receipt: ReceiptDTO
 }
 
+/** History list row (feature 08 §7). */
+export interface SaleSummary {
+  id: string
+  receiptNo: string
+  createdAt: string
+  cashierId: string
+  cashierName: string
+  itemCount: number
+  subtotalCentavos: number
+  discountCentavos: number
+  taxCentavos: number
+  totalCentavos: number
+  paymentMethod: PaymentMethod
+  status: SaleStatus
+  voidReason: string | null
+  voidedByName: string | null
+  voidedAt: string | null
+}
+
+export interface PagedResult<T> {
+  rows: T[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export type SaleListResult = PagedResult<SaleSummary>
+
+export interface SaleVoidResult {
+  sale: SaleDetail
+}
+
+export interface CashierOption {
+  id: string
+  name: string
+}
+
 export interface PosApi {
   appInfo(): Promise<Result<AppInfo>>
   onboardingStatus(): Promise<Result<OnboardingStatus>>
@@ -308,6 +349,10 @@ export interface PosApi {
   salesContext(): Promise<Result<SalesContext>>
   salesFinalize(input: SaleFinalizeInput): Promise<Result<FinalizeSaleResult>>
   salesGet(input: SaleGetInput): Promise<Result<SaleDetail>>
+  salesList(input: SaleListInput): Promise<Result<SaleListResult>>
+  salesCashiers(): Promise<Result<CashierOption[]>>
+  salesVoid(input: SaleVoidInput): Promise<Result<SaleDetail>>
+  salesExportCsv(input: SaleExportCsvInput): Promise<Result<ReceiptExportResult>>
 
   receiptExport(input: ReceiptExportInput): Promise<Result<ReceiptExportResult>>
   receiptShowInFolder(input: ReceiptShowInFolderInput): Promise<Result<OkResult>>

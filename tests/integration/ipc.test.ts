@@ -108,6 +108,10 @@ beforeEach(() => {
   const products = new ProductService(db, settings, audit, images)
   const inventory = new InventoryService(db, audit)
   const sales = new SaleService(db, settings, audit)
+  const salesExport = {
+    export: async () => ({ cancelled: true as const }),
+    showInFolder: () => ({ ok: true as const }),
+  } as never
   const receipts = new ReceiptExportService({
     sales,
     renderer: { render: async () => {} },
@@ -126,6 +130,7 @@ beforeEach(() => {
     images,
     inventory,
     sales,
+    salesExport,
     receipts,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
@@ -171,9 +176,13 @@ describe('IPC guard pipeline', () => {
         'products.update',
         'receipt.export',
         'receipt.showInFolder',
+        'sales.cashiers',
         'sales.context',
+        'sales.exportCsv',
         'sales.finalize',
         'sales.get',
+        'sales.list',
+        'sales.void',
       ].sort(),
     )
   })

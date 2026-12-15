@@ -1,6 +1,6 @@
 # Architecture — POS System
 
-**Version:** 1.2 · **Status:** Approved (M0–M5 implemented)
+**Version:** 1.3 · **Status:** Approved (M0–M6 implemented)
 **Implements:** `requirements.md` · **Governed by:** `constitution.md`
 
 ---
@@ -151,8 +151,10 @@ additionally role-checked.
 | `sales.context` | — | store receipt profile, tax config, role discount cap | any |
 | `sales.finalize` | cart lines, discount, method, tendered, reference | full `FinalizeSaleResult` | any |
 | `sales.get` | id | full sale + lines + receipt projection | any; Cashier only own sale from the current local day |
-| `sales.list` | filters + pagination | sale summaries | any (scoped) |
-| `sales.void` | id, reason | voided sale | Manager+ |
+| `sales.list` | filters + pagination | paged sale summaries | any (Cashier clamped to own, current local day) |
+| `sales.cashiers` | — | cashier filter options | any (Cashier = self only) |
+| `sales.void` | id, reason, typed confirmation | voided sale detail + receipt projection | Manager+ |
+| `sales.exportCsv` | same filters as list | `{ cancelled, path? }` | Manager+ |
 | `sales.dashboard` | — | KPI block + recent + low stock | any (scoped) |
 | `reports.summary` | range | summary metrics | Manager+ |
 | `reports.payments` | range | method breakdown | Manager+ |
@@ -403,3 +405,4 @@ wedge, thermal printing, cloud backup. None may be added without a constitution 
 | 1.0 | 2026-12-09 | Initial specification |
 | 1.1 | 2026-12-10 | M2 implementation sync: `images.pickAndImport` result shape; `products.list` `includeArchived`; images re-encoded to WebP with stored longest side ≤ 2000 px and served via `pos-image://`; test-only environment overrides documented |
 | 1.2 | 2026-12-14 | M5 implementation sync: `receipt.showInFolder` channel and scoped `receipt.export` result; Cashier own/current-day scope for `sales.get`; §12 documents the shared `ReceiptDocument`, hidden `export.html` window, PDF page sizing and 2× PNG capture; `POS_E2E_RECEIPT_DIR` added; status advanced to M0–M5 |
+| 1.3 | 2026-12-15 | M6 implementation sync: `sales.list`/`sales.cashiers`/`sales.void`/`sales.exportCsv` channels; Cashier list/detail/export scoped to own current local day; void is Manager/Admin, typed `VOID`, atomic stock return + audit; CSV export uses save dialog and exported-path allowlist; status advanced to M0–M6 |

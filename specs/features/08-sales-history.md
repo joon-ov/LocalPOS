@@ -1,6 +1,6 @@
 # Feature 08 — Sales History
 
-**Module:** R-08 · **Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Module:** R-08 · **Version:** 1.1 (approved) · **Status:** Implemented (M6)
 **Depends on:** sales, receipt, inventory, auth · **Related:** `ui-design.md §7.6`
 
 ---
@@ -162,10 +162,13 @@ bulk PDF archives, customer/sale notes, printing.
 
 ## 12. Open questions
 
-- **OQ-28** Should a void be reversible ("un-void") by an Admin? Proposed: no; create a new sale.
-- **OQ-29** Should the void reason be chosen from presets plus free text? Proposed: free text only.
-- **OQ-30** Should Cashiers be able to see their own sales from previous days (read-only)? Proposed:
-  no in v1 (current day only).
+- **OQ-28** *(Resolved 2026-12-15)* Should a void be reversible ("un-void") by an Admin? **No.**
+  Voids are permanent and attributed; corrections are made by creating a new sale.
+- **OQ-29** *(Resolved 2026-12-15)* Should the void reason be chosen from presets plus free text?
+  **No.** Free text only (5–200 characters, trimmed).
+- **OQ-30** *(Resolved 2026-12-15)* Should Cashiers be able to see their own sales from previous
+  days (read-only)? **No.** Cashiers see only their own sales from the current local day (consistent
+  with receipt access).
 
 ## 13. Test notes
 
@@ -179,3 +182,4 @@ bulk PDF archives, customer/sale notes, printing.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
+| 1.1 | 2026-12-15 | Approved for M6. OQ-28/29/30 resolved (no un-void; free-text reason only; Cashier current local day only). |

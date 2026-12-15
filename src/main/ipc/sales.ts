@@ -3,19 +3,27 @@ import type { ReceiptExportResult } from '../../shared/receipt'
 import {
   receiptExportInputSchema,
   receiptShowInFolderInputSchema,
+  saleExportCsvInputSchema,
   saleFinalizeInputSchema,
   saleGetInputSchema,
+  saleListInputSchema,
+  saleVoidInputSchema,
 } from '../../shared/schemas'
 import type {
   ReceiptExportInput,
   ReceiptShowInFolderInput,
+  SaleExportCsvInput,
   SaleFinalizeInput,
   SaleGetInput,
+  SaleListInput,
+  SaleVoidInput,
 } from '../../shared/schemas'
 import type {
+  CashierOption,
   FinalizeSaleResult,
   OkResult,
   SaleDetail,
+  SaleListResult,
   SalesContext,
   Session,
 } from '../../shared/types'
@@ -55,6 +63,33 @@ export function registerSalesIpc(context: IpcContext): void {
     { schema: saleGetInputSchema },
   )
 
+  registerHandler<SaleListInput, SaleListResult>(
+    'sales.list',
+    context,
+    (input, ctx, session) => ctx.sales.list(input, saleActor(session)),
+    { schema: saleListInputSchema },
+  )
+
+  registerHandler<void, CashierOption[]>(
+    'sales.cashiers',
+    context,
+    (_input, ctx, session) => ctx.sales.cashierOptions(saleActor(session)),
+  )
+
+  registerHandler<SaleVoidInput, SaleDetail>(
+    'sales.void',
+    context,
+    (input, ctx, session) => ctx.sales.voidSale(input, saleActor(session)),
+    { schema: saleVoidInputSchema, roles: ['MANAGER', 'ADMIN'] },
+  )
+
+  registerHandler<SaleExportCsvInput, ReceiptExportResult>(
+    'sales.exportCsv',
+    context,
+    (input, ctx, session) => ctx.salesExport.export(input, saleActor(session)),
+    { schema: saleExportCsvInputSchema, roles: ['MANAGER', 'ADMIN'] },
+  )
+
   registerHandler<ReceiptExportInput, ReceiptExportResult>(
     'receipt.export',
     context,
@@ -65,7 +100,16 @@ export function registerSalesIpc(context: IpcContext): void {
   registerHandler<ReceiptShowInFolderInput, OkResult>(
     'receipt.showInFolder',
     context,
-    (input, ctx) => ctx.receipts.showInFolder(input.path),
+    (input, ctx) => {
+      try {
+        return ctx.receipts.showInFolder(input.path)
+      } catch (error) {
+        if (error instanceof AppError && error.code === 'FORBIDDEN') {
+          return ctx.salesExport.showInFolder(input.path)
+        }
+        throw error
+      }
+    },
     { schema: receiptShowInFolderInputSchema },
   )
 }

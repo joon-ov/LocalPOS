@@ -157,6 +157,10 @@ beforeEach(() => {
     images,
     inventory,
     sales,
+    salesExport: {
+      export: async () => ({ cancelled: true as const }),
+      showInFolder: () => ({ ok: true as const }),
+    } as never,
     receipts: new ReceiptExportService({
       sales,
       renderer: { render: async () => {} },

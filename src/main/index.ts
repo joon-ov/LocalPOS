@@ -18,6 +18,7 @@ import { CategoryService } from './services/category.service'
 import { ProductService } from './services/product.service'
 import { InventoryService } from './services/inventory.service'
 import { SaleService } from './services/sale.service'
+import { SalesCsvExportService } from './services/sales-export.service'
 import { ReceiptExportService } from './services/receipt.service'
 import { ChromiumReceiptRenderer } from './services/receipt.renderer'
 import { ImageService } from './services/image.service'
@@ -268,6 +269,27 @@ if (!gotLock) {
     const products = new ProductService(opened.db, opened.settings, audit, images)
     const inventory = new InventoryService(opened.db, audit)
     const sales = new SaleService(opened.db, opened.settings, audit)
+    const salesExport = new SalesCsvExportService({
+      sales,
+      chooseSavePath: async (defaultName) => {
+        if (receiptDirOverride && receiptDirOverride.trim() !== '') {
+          mkdirSync(receiptDirOverride, { recursive: true })
+          return join(receiptDirOverride, defaultName)
+        }
+        const options = {
+          title: 'Export sales as CSV',
+          defaultPath: join(app.getPath('documents'), defaultName),
+          filters: [{ name: 'CSV file', extensions: ['csv'] }],
+        }
+        const result =
+          mainWindow && !mainWindow.isDestroyed()
+            ? await dialog.showSaveDialog(mainWindow, options)
+            : await dialog.showSaveDialog(options)
+        return result.canceled || !result.filePath ? null : result.filePath
+      },
+      showItemInFolder: (path) => shell.showItemInFolder(path),
+      logger,
+    })
     const receipts = new ReceiptExportService({
       sales,
       renderer: new ChromiumReceiptRenderer({
@@ -332,6 +354,7 @@ if (!gotLock) {
       images,
       inventory,
       sales,
+      salesExport,
       receipts,
       logger,
       trustedOrigins: trustedOrigins(),

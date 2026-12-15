@@ -429,6 +429,57 @@ export type SaleExpectedTotals = z.infer<typeof saleExpectedTotalsSchema>
 export type SalePaymentInput = z.infer<typeof salePaymentInputSchema>
 export type SaleFinalizeInput = z.infer<typeof saleFinalizeInputSchema>
 
+// ------------------------------------------------------------
+// M6 — sales history and void (feature 08)
+// ------------------------------------------------------------
+
+export const SALES_HISTORY_PAGE_SIZE = 25
+export const VOID_REASON_MIN = 5
+export const VOID_REASON_MAX = 200
+
+const saleDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date.')
+
+const saleStatusFilterSchema = z.enum(['ALL', 'COMPLETED', 'VOIDED'])
+
+export const saleListInputSchema = z
+  .object({
+    from: saleDateSchema.optional(),
+    to: saleDateSchema.optional(),
+    cashierId: z.string().uuid().optional(),
+    method: z.enum(PAYMENT_METHODS).optional(),
+    status: saleStatusFilterSchema.default('ALL'),
+    receiptQuery: z.preprocess((value) => {
+      if (typeof value !== 'string') return value
+      const trimmed = value.trim()
+      return trimmed === '' ? undefined : trimmed
+    }, z.string().min(1).max(30, 'Receipt search is too long.').optional()),
+    page: z.number().int().min(1).default(1),
+  })
+  .strict()
+
+export const saleVoidInputSchema = z
+  .object({
+    saleId: z.string().uuid(),
+    reason: z.string().trim().min(VOID_REASON_MIN, 'Enter a reason (at least 5 characters).').max(VOID_REASON_MAX, 'Reason must be 200 characters or fewer.'),
+    confirmWord: z.string().trim(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.confirmWord.toUpperCase() !== 'VOID') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['confirmWord'],
+        message: 'Type VOID to confirm.',
+      })
+    }
+  })
+
+export const saleExportCsvInputSchema = saleListInputSchema
+
+export type SaleListInput = z.infer<typeof saleListInputSchema>
+export type SaleVoidInput = z.infer<typeof saleVoidInputSchema>
+export type SaleExportCsvInput = z.infer<typeof saleExportCsvInputSchema>
+
 /** Receipt retrieval and export (feature 07 §6). */
 export const saleGetInputSchema = z.object({
   saleId: z.string().uuid(),

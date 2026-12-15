@@ -96,6 +96,13 @@ export const api = {
     call(() => window.pos.salesFinalize(input)),
   salesGet: (input: Parameters<typeof window.pos.salesGet>[0]) =>
     call(() => window.pos.salesGet(input)),
+  salesList: (input: Parameters<typeof window.pos.salesList>[0]) =>
+    call(() => window.pos.salesList(input)),
+  salesCashiers: () => call(() => window.pos.salesCashiers()),
+  salesVoid: (input: Parameters<typeof window.pos.salesVoid>[0]) =>
+    call(() => window.pos.salesVoid(input)),
+  salesExportCsv: (input: Parameters<typeof window.pos.salesExportCsv>[0]) =>
+    call(() => window.pos.salesExportCsv(input)),
 
   receiptExport: (input: Parameters<typeof window.pos.receiptExport>[0]) =>
     call(() => window.pos.receiptExport(input)),
