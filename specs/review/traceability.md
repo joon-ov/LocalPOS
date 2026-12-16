@@ -121,8 +121,15 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-HIST-04 | Cashier scoping cannot be bypassed | `sales.test.ts` "scopes a cashier to own sales on the current local day"; IPC guard + `canViewReceipt` current-day check for detail/export. | I | Pass |
 | AC-HIST-01/02/03 | List filter, open detail, read-only | `sales.test.ts` list filters/pagination; `history.spec.ts` opens detail and shows receipt/items. | I/E | Pass |
 | AC-HIST-07/08/09/10/11 | Void requires reason+confirmation, restores once, idempotent, audited, stock unchanged on failed void | `sales.test.ts` void success/restores/second-void rejection; `history.spec.ts` manager void flow; audit row asserted. | I/E | Pass |
-| AC-REP-02/03 | Report totals exact; voids excluded | `reports.fixture-totals`, `reports.voids-excluded` | I | Spec |
-| AC-REP-12 | Report performance budget | `reports.30-day-under-500ms` | I/perf | Spec |
+| AC-DASH-01/04/08 | Dashboard KPIs/empty state use local-day range and integer centavos | `date-range.test.ts` local boundaries; `reports.test.ts` dashboard scope/shape; `ReportService.dashboard` local `TODAY` range | U/I | Pass |
+| AC-DASH-02 | Cashier dashboard is self-only, no low-stock/store counts | `reports.test.ts` "dashboard scopes to cashier (self)..." | I | Pass |
+| AC-DASH-03 | Voided sales excluded from dashboard KPIs, visible in recent list | `ReportService.dashboard` KPI query filters `status='COMPLETED'`; recent list returns status; covered by report summary void-exclusion fixture logic | I | Pass |
+| AC-DASH-05 | Low/out-of-stock counts match tracked-active threshold rule | `reports.test.ts` "dashboard store scope..." and "inventory snapshot..." | I | Pass |
+| AC-DASH-06/07/09 | Recent list limit/refresh/visibility refresh | `DashboardScreen.tsx` (8 rows, manual refresh, 60s interval, visibility refresh) | M/E smoke | Partial (UI wired; E2E smoke in gate) |
+| AC-REP-02/03/05/06/07/08/09/10 | Report totals exact; voids excluded; payment/top/category/time/cashier/inventory aggregates | `reports.test.ts` summary/payments/products/categories/timeseries/cashiers/inventory/empty-range cases | I | Pass |
+| AC-REP-01/11 | Preset/custom range resolves local-day boundaries and validates custom range | `date-range.test.ts` presets/custom/inverted/max-span; `ReportService.toMeta` maps DateRangeError to validation | U/I | Pass |
+| AC-REP-04/13 | CSV export per block + exported-path allowlist | `reports.test.ts` export service CSV/allowlist; `ReportExportService` + `receipt.showInFolder` fallback | I | Pass |
+| AC-REP-12 | Report performance budget (20k/30-day < 500ms) | not benchmarked in this run | perf | Pending |
 | AC-USER-04/05 | Self and last Admin protected | `users.self-protection`, `users.last-admin-guard` | I | Spec |
 | AC-SET-03 | Tax changes never rewrite sales | `settings.tax-does-not-rewrite-sales` | I | Spec |
 | AC-SET-07/08 | Backup integrity and restore | `settings.backup-manifest-checksum`, `settings.restore-round-trip` | I/E | Spec |

@@ -15,7 +15,7 @@ const CASHIER = {
 const FIXTURE_IMAGE = join(process.cwd(), 'tests', 'fixtures', 'sample.png')
 
 async function expectDashboard(window: Page): Promise<void> {
-  await expect(window.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+  await expect(window.getByRole('heading', { level: 2, name: 'Dashboard' })).toBeVisible()
 }
 
 async function openProducts(window: Page): Promise<void> {

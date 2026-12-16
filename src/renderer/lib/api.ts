@@ -103,6 +103,23 @@ export const api = {
     call(() => window.pos.salesVoid(input)),
   salesExportCsv: (input: Parameters<typeof window.pos.salesExportCsv>[0]) =>
     call(() => window.pos.salesExportCsv(input)),
+  salesDashboard: () => call(() => window.pos.salesDashboard()),
+
+  reportsSummary: (input: Parameters<typeof window.pos.reportsSummary>[0]) =>
+    call(() => window.pos.reportsSummary(input)),
+  reportsPayments: (input: Parameters<typeof window.pos.reportsPayments>[0]) =>
+    call(() => window.pos.reportsPayments(input)),
+  reportsTopProducts: (input: Parameters<typeof window.pos.reportsTopProducts>[0]) =>
+    call(() => window.pos.reportsTopProducts(input)),
+  reportsCategories: (input: Parameters<typeof window.pos.reportsCategories>[0]) =>
+    call(() => window.pos.reportsCategories(input)),
+  reportsTimeseries: (input: Parameters<typeof window.pos.reportsTimeseries>[0]) =>
+    call(() => window.pos.reportsTimeseries(input)),
+  reportsCashiers: (input: Parameters<typeof window.pos.reportsCashiers>[0]) =>
+    call(() => window.pos.reportsCashiers(input)),
+  reportsInventory: () => call(() => window.pos.reportsInventory()),
+  reportsExport: (input: Parameters<typeof window.pos.reportsExport>[0]) =>
+    call(() => window.pos.reportsExport(input)),
 
   receiptExport: (input: Parameters<typeof window.pos.receiptExport>[0]) =>
     call(() => window.pos.receiptExport(input)),

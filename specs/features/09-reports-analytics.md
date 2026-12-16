@@ -1,6 +1,6 @@
 # Feature 09 — Reports and Analytics
 
-**Module:** R-09 · **Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Module:** R-09 · **Version:** 1.1 · **Status:** Implemented (M7)
 **Depends on:** sales, payments, products, inventory, users · **Related:** `ui-design.md §7.7`
 
 ---
@@ -143,14 +143,11 @@ Profit and margin reports (cost is optional and not historical), forecasting, ta
 custom report builder, saved report definitions, scheduling or emailing, multi-store comparison,
 inventory movement reports beyond the snapshot (available in Inventory), export to PDF.
 
-## 12. Open questions
+## 12. Resolved questions
 
-- **OQ-31** Should reports include a date-range comparison (e.g. vs previous period)? Proposed: no in
-  v1; the range selector already answers the core need.
-- **OQ-32** Should "Net Sales" be labeled "Sales (excl. tax)" instead, to avoid implying returns?
-  Proposed: label it **Sales excl. tax** to prevent confusion with refunds.
-- **OQ-33** Should cashier performance include inactive users who sold during the range? Proposed: yes,
-  because the history must remain attributable.
+- **OQ-31 (resolved, v1.1):** No period-over-period comparison in v1. Default proposal adopted for M7.
+- **OQ-32 (resolved, v1.1):** The net revenue KPI is labeled **Sales excl. tax** (field `netCentavos = gross - tax`) to avoid implying returns/refunds. Default proposal adopted for M7.
+- **OQ-33 (resolved, v1.1):** Cashier performance includes active users with zero sales in range and users who made sales in range (attributable history). Inactive users with no sales in range are excluded. Default proposal adopted for M7.
 
 ## 13. Test notes
 
@@ -165,3 +162,4 @@ inventory movement reports beyond the snapshot (available in Inventory), export 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
+| 1.1 | 2026-03-15 | Resolved OQ-31/32/33. Marked implemented for M7 (report services, exports, dashboard/report IPC, UI). |

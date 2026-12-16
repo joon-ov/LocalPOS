@@ -20,6 +20,7 @@ import type {
 } from '../../shared/schemas'
 import type {
   CashierOption,
+  DashboardDTO,
   FinalizeSaleResult,
   OkResult,
   SaleDetail,
@@ -90,6 +91,15 @@ export function registerSalesIpc(context: IpcContext): void {
     { schema: saleExportCsvInputSchema, roles: ['MANAGER', 'ADMIN'] },
   )
 
+  registerHandler<void, DashboardDTO>(
+    'sales.dashboard',
+    context,
+    (_input, ctx, session) => {
+      const actor = saleActor(session)
+      return ctx.reports.dashboard({ id: actor.id, role: actor.role })
+    },
+  )
+
   registerHandler<ReceiptExportInput, ReceiptExportResult>(
     'receipt.export',
     context,
@@ -104,11 +114,14 @@ export function registerSalesIpc(context: IpcContext): void {
       try {
         return ctx.receipts.showInFolder(input.path)
       } catch (error) {
-        if (error instanceof AppError && error.code === 'FORBIDDEN') {
-          return ctx.salesExport.showInFolder(input.path)
-        }
-        throw error
+        if (!(error instanceof AppError) || error.code !== 'FORBIDDEN') throw error
       }
+      try {
+        return ctx.salesExport.showInFolder(input.path)
+      } catch (error) {
+        if (!(error instanceof AppError) || error.code !== 'FORBIDDEN') throw error
+      }
+      return ctx.reportExport.showInFolder(input.path)
     },
     { schema: receiptShowInFolderInputSchema },
   )

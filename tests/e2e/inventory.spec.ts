@@ -10,7 +10,7 @@ const CASHIER = {
 }
 
 async function expectDashboard(window: Page): Promise<void> {
-  await expect(window.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+  await expect(window.getByRole('heading', { level: 2, name: 'Dashboard' })).toBeVisible()
 }
 
 async function createTrackedProduct(window: Page): Promise<void> {

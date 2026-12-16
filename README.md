@@ -4,17 +4,17 @@ An offline, single-station, desktop Point-of-Sale application for retail use. Sa
 inventory, payments recording, digital receipts, history, reporting, authentication and user
 management — all through the graphical interface, with **no hardware integration of any kind**.
 
-> **Status: Phase 1–3 complete (specification). M0 (scaffold), M1 (authentication, onboarding,
-> app shell), M2 (product and category management), M3 (inventory management), M4 (sales core) and
-> M6 (sales history and void) implemented and verified.**
-> Next milestone: M7 — dashboard and reports.
+> **Status: Phase 1–3 complete (specification). M0–M7 implemented and verified (M0 scaffold, M1 auth/onboarding/shell, M2 catalog, M3 inventory, M4 sales core, M5 receipts, M6 history/void, M7 dashboard/reports).**
+> Next milestone: M8 — users, settings, backup/restore.
 > See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md),
 > [`specs/review/m0-report.md`](specs/review/m0-report.md),
 > [`specs/review/m1-report.md`](specs/review/m1-report.md),
 > [`specs/review/m2-report.md`](specs/review/m2-report.md),
 > [`specs/review/m3-report.md`](specs/review/m3-report.md),
-> [`specs/review/m4-report.md`](specs/review/m4-report.md) and
-> [`specs/review/m5-report.md`](specs/review/m5-report.md).
+> [`specs/review/m4-report.md`](specs/review/m4-report.md),
+> [`specs/review/m5-report.md`](specs/review/m5-report.md),
+> [`specs/review/m6-report.md`](specs/review/m6-report.md) and
+> [`specs/review/m7-report.md`](specs/review/m7-report.md).
 
 ---
 

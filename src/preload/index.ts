@@ -108,6 +108,16 @@ const api: PosApi = {
   salesCashiers: () => ipcRenderer.invoke('sales.cashiers'),
   salesVoid: (input: SaleVoidInput) => ipcRenderer.invoke('sales.void', input),
   salesExportCsv: (input: SaleExportCsvInput) => ipcRenderer.invoke('sales.exportCsv', input),
+  salesDashboard: () => ipcRenderer.invoke('sales.dashboard'),
+
+  reportsSummary: (input: unknown) => ipcRenderer.invoke('reports.summary', input),
+  reportsPayments: (input: unknown) => ipcRenderer.invoke('reports.payments', input),
+  reportsTopProducts: (input: unknown) => ipcRenderer.invoke('reports.topProducts', input),
+  reportsCategories: (input: unknown) => ipcRenderer.invoke('reports.categories', input),
+  reportsTimeseries: (input: unknown) => ipcRenderer.invoke('reports.timeseries', input),
+  reportsCashiers: (input: unknown) => ipcRenderer.invoke('reports.cashiers', input),
+  reportsInventory: () => ipcRenderer.invoke('reports.inventory'),
+  reportsExport: (input: unknown) => ipcRenderer.invoke('reports.export', input),
 
   receiptExport: (input: ReceiptExportInput): Promise<Result<ReceiptExportResult>> =>
     ipcRenderer.invoke('receipt.export', input),

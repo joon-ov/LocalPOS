@@ -19,6 +19,10 @@ import type {
   ProductsListInput,
   ReceiptExportInput,
   ReceiptShowInFolderInput,
+  ReportExportInput,
+  ReportRangeInput,
+  ReportTopProductsInput,
+  ReportTimeseriesInput,
   SaleExportCsvInput,
   SaleFinalizeInput,
   SaleGetInput,
@@ -315,6 +319,140 @@ export interface CashierOption {
   name: string
 }
 
+// ------------------------------------------------------------
+// M7 — dashboard and reports
+// ------------------------------------------------------------
+
+export interface DashboardRecentSale {
+  id: string
+  receiptNo: string
+  createdAt: string
+  cashierName: string
+  itemCount: number
+  totalCentavos: number
+  paymentMethod: PaymentMethod
+  status: SaleStatus
+}
+
+export interface DashboardLowStockItem {
+  id: string
+  name: string
+  sku: string
+  stockQty: number
+  threshold: number
+}
+
+export interface DashboardDTO {
+  scope: 'STORE' | 'SELF'
+  day: string
+  kpis: {
+    grossSalesCentavos: number
+    transactions: number
+    averageSaleCentavos: number
+    itemsSold: number
+  }
+  /** Omitted for CASHIER scope. */
+  counts?: { lowStock: number; outOfStock: number }
+  recent: DashboardRecentSale[]
+  /** Omitted for CASHIER scope. */
+  lowStock?: DashboardLowStockItem[]
+}
+
+export interface ReportRangeMeta {
+  fromIso: string
+  toIso: string
+  fromDay: string
+  toDay: string
+  label: string
+  bucket: 'hour' | 'day'
+  dayCount: number
+}
+
+export interface SummaryReport {
+  range: ReportRangeMeta
+  grossCentavos: number
+  netCentavos: number
+  transactions: number
+  averageCentavos: number
+  itemsSold: number
+  discountCentavos: number
+  taxCentavos: number
+  voidCount: number
+  voidValueCentavos: number
+}
+
+export interface PaymentReportRow {
+  method: PaymentMethod
+  label: string
+  count: number
+  totalCentavos: number
+  shareBp: number
+}
+
+export interface PaymentReport {
+  range: ReportRangeMeta
+  rows: PaymentReportRow[]
+}
+
+export interface ProductReportRow {
+  productId: string
+  name: string
+  quantity: number
+  revenueCentavos: number
+  shareBp: number
+}
+
+export interface ProductReport {
+  range: ReportRangeMeta
+  rows: ProductReportRow[]
+}
+
+export interface CategoryReportRow {
+  categoryId: string
+  name: string
+  revenueCentavos: number
+  shareBp: number
+}
+
+export interface CategoryReport {
+  range: ReportRangeMeta
+  rows: CategoryReportRow[]
+}
+
+export interface TimePoint {
+  bucketStartIso: string
+  label: string
+  totalCentavos: number
+  transactions: number
+}
+
+export interface TimeSeriesReport {
+  range: ReportRangeMeta
+  rows: TimePoint[]
+}
+
+export interface CashierReportRow {
+  userId: string
+  name: string
+  count: number
+  grossCentavos: number
+  averageCentavos: number
+  itemsSold: number
+  voidCount: number
+}
+
+export interface CashierReport {
+  range: ReportRangeMeta
+  rows: CashierReportRow[]
+}
+
+export interface InventoryReport {
+  stockValueCentavos: number
+  unitsOnHand: number
+  lowStock: number
+  outOfStock: number
+}
+
 export interface PosApi {
   appInfo(): Promise<Result<AppInfo>>
   onboardingStatus(): Promise<Result<OnboardingStatus>>
@@ -353,6 +491,16 @@ export interface PosApi {
   salesCashiers(): Promise<Result<CashierOption[]>>
   salesVoid(input: SaleVoidInput): Promise<Result<SaleDetail>>
   salesExportCsv(input: SaleExportCsvInput): Promise<Result<ReceiptExportResult>>
+  salesDashboard(): Promise<Result<DashboardDTO>>
+
+  reportsSummary(input: ReportRangeInput): Promise<Result<SummaryReport>>
+  reportsPayments(input: ReportRangeInput): Promise<Result<PaymentReport>>
+  reportsTopProducts(input: ReportTopProductsInput): Promise<Result<ProductReport>>
+  reportsCategories(input: ReportRangeInput): Promise<Result<CategoryReport>>
+  reportsTimeseries(input: ReportTimeseriesInput): Promise<Result<TimeSeriesReport>>
+  reportsCashiers(input: ReportRangeInput): Promise<Result<CashierReport>>
+  reportsInventory(): Promise<Result<InventoryReport>>
+  reportsExport(input: ReportExportInput): Promise<Result<ReceiptExportResult>>
 
   receiptExport(input: ReceiptExportInput): Promise<Result<ReceiptExportResult>>
   receiptShowInFolder(input: ReceiptShowInFolderInput): Promise<Result<OkResult>>

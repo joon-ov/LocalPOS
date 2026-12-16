@@ -17,8 +17,8 @@ import { SalesScreen } from '../screens/SalesScreen'
 import { ProductsScreen } from '../screens/ProductsScreen'
 import { InventoryScreen } from '../screens/InventoryScreen'
 import { HistoryScreen } from '../screens/HistoryScreen'
+import { ReportsScreen } from '../screens/ReportsScreen'
 import {
-  ReportsScreen,
   SettingsScreen,
   UsersScreen,
 } from '../screens/ModuleScreens'

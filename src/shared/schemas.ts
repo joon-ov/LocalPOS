@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { MAX_MONEY_CENTAVOS } from './money'
+import { DATE_RANGE_PRESETS } from './date-range'
 import {
   ADJUSTMENT_TYPES,
   DISCOUNT_TYPES,
@@ -479,6 +480,47 @@ export const saleExportCsvInputSchema = saleListInputSchema
 export type SaleListInput = z.infer<typeof saleListInputSchema>
 export type SaleVoidInput = z.infer<typeof saleVoidInputSchema>
 export type SaleExportCsvInput = z.infer<typeof saleExportCsvInputSchema>
+
+// ------------------------------------------------------------
+// M7 — dashboard and reports (features 02, 09)
+// ------------------------------------------------------------
+
+export const reportRangeInputSchema = z
+  .object({
+    preset: z.enum(DATE_RANGE_PRESETS),
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date.').optional(),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date.').optional(),
+  })
+  .strict()
+
+export const reportTopProductsInputSchema = reportRangeInputSchema.extend({
+  limit: z.number().int().min(1).max(50).default(10),
+}).strict()
+
+export const reportTimeseriesInputSchema = reportRangeInputSchema.extend({
+  // Accepted for contract compatibility; the bucket is derived from the range.
+  bucket: z.enum(['hour', 'day']).optional(),
+}).strict()
+
+export const REPORT_EXPORT_BLOCKS = [
+  'summary',
+  'payments',
+  'products',
+  'categories',
+  'timeseries',
+  'cashiers',
+] as const
+export type ReportExportBlock = (typeof REPORT_EXPORT_BLOCKS)[number]
+
+export const reportExportInputSchema = reportRangeInputSchema.extend({
+  block: z.enum(REPORT_EXPORT_BLOCKS),
+  topLimit: z.number().int().min(1).max(50).default(10),
+}).strict()
+
+export type ReportRangeInput = z.infer<typeof reportRangeInputSchema>
+export type ReportTopProductsInput = z.infer<typeof reportTopProductsInputSchema>
+export type ReportTimeseriesInput = z.infer<typeof reportTimeseriesInputSchema>
+export type ReportExportInput = z.infer<typeof reportExportInputSchema>
 
 /** Receipt retrieval and export (feature 07 §6). */
 export const saleGetInputSchema = z.object({

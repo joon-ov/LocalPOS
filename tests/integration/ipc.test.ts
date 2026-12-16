@@ -112,6 +112,13 @@ beforeEach(() => {
     export: async () => ({ cancelled: true as const }),
     showInFolder: () => ({ ok: true as const }),
   } as never
+  const reports = {
+    dashboard: () => ({}) ,
+  } as never
+  const reportExport = {
+    export: async () => ({ cancelled: true as const }),
+    showInFolder: () => ({ ok: true as const }),
+  } as never
   const receipts = new ReceiptExportService({
     sales,
     renderer: { render: async () => {} },
@@ -131,6 +138,8 @@ beforeEach(() => {
     inventory,
     sales,
     salesExport,
+    reports,
+    reportExport,
     receipts,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
@@ -176,8 +185,17 @@ describe('IPC guard pipeline', () => {
         'products.update',
         'receipt.export',
         'receipt.showInFolder',
+        'reports.cashiers',
+        'reports.categories',
+        'reports.export',
+        'reports.inventory',
+        'reports.payments',
+        'reports.summary',
+        'reports.timeseries',
+        'reports.topProducts',
         'sales.cashiers',
         'sales.context',
+        'sales.dashboard',
         'sales.exportCsv',
         'sales.finalize',
         'sales.get',

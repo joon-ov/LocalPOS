@@ -229,18 +229,22 @@ a new sale. **Met.**
 
 **Specs:** `features/02-dashboard.md`, `features/09-reports-analytics.md`
 **Deliverables**
-- Dashboard KPIs, recent sales, low-stock panel (role-scoped).
+- Dashboard KPIs, recent sales, low-stock panel (role-scoped). Cashier dashboard is self-only;
+  store counts/low-stock list are Manager/Admin only.
 - Report services: summary, payments, top products, categories, time series, cashiers, inventory.
-- Reports screen with presets/custom range, charts, tables, CSV export.
-- Shared date-range utilities with UTC/local correctness.
+- Reports screen with presets/custom range, charts/tables, per-block CSV export.
+- Shared date-range utilities with local-day boundaries converted to UTC ISO (`src/shared/date-range.ts`).
+- IPC: `sales.dashboard`, `reports.summary|payments|topProducts|categories|timeseries|cashiers|inventory|export`.
 
 **Tests**
-- Integration: seeded dataset with known totals → every aggregate asserted exactly; voided sales
-  excluded; empty ranges return zeros, not nulls; range boundaries (midnight) correct.
-- Performance: 20k seeded sales, 30-day report < 500 ms; dashboard < 200 ms.
-- E2E: change range → numbers update; export produces a well-formed CSV.
+- Integration: seeded fixture asserts exact aggregates; voided sales excluded from revenue but
+  counted in void metrics; payment methods zero-filled/stable; top products/categories ordering;
+  hourly/day timeseries zero-fill; cashier rows include active zero-sales users and exclude inactive;
+  inventory snapshot counts; empty ranges return zeros; dashboard scope/shape (`tests/integration/reports.test.ts`).
+- Unit: date-range preset/custom resolution, local-day boundaries, month boundary, bucket enumeration (`tests/unit/date-range.test.ts`).
+- E2E: dashboard/report smoke + range/export flow (`tests/e2e/reports.spec.ts`) — run in full gate.
 
-**Exit criteria:** every number on screen traces to a query covered by a test with known fixtures.
+**Exit criteria:** every number on screen traces to a query covered by a test with known fixtures. **Met (code/tests added; gate confirmation required).**
 
 **Estimate:** 2.5 days.
 

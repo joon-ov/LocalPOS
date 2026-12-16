@@ -1,6 +1,6 @@
 # Feature 02 — Dashboard
 
-**Module:** R-02 · **Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Module:** R-02 · **Version:** 1.1 · **Status:** Implemented (M7)
 **Depends on:** sales, inventory, auth · **Related:** `ui-design.md §7.3`
 
 ---
@@ -122,10 +122,9 @@ None (read-only screen). Optional query parameters come from the session, not th
 Charts on the dashboard, period-over-period deltas, sales targets, top products, cashier rankings
 (all live in Reports), notifications/alerts beyond low stock.
 
-## 12. Open questions
+## 12. Resolved questions
 
-- **OQ-14** Should the dashboard show a small 7-day sparkline under Gross Sales? Proposed: no, keep
-  v1 minimal; Reports covers trends.
+- **OQ-14 (resolved, v1.1):** No 7-day sparkline on the dashboard. v1 stays minimal; Reports covers trends. Default proposal adopted for M7.
 
 ## 13. Test notes
 
@@ -138,4 +137,5 @@ Charts on the dashboard, period-over-period deltas, sales targets, top products,
 
 | Version | Date | Change |
 |---|---|---|
+| 1.1 | 2026-03-15 | Resolved OQ-14 (no sparkline). Marked implemented for M7 (dashboard KPIs/recent/low-stock, role scoping, refresh). |
 | 1.0 | 2026-12-09 | Initial specification |
