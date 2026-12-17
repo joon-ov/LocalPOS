@@ -366,6 +366,10 @@ if (!gotLock) {
         }
       },
       relaunch: () => {
+        if (process.env.POS_E2E_NO_RELAUNCH === '1') {
+          logger.info('backup.restore_relaunch_suppressed')
+          return
+        }
         app.relaunch()
         app.exit(0)
       },
@@ -404,6 +408,18 @@ if (!gotLock) {
     }
 
     const pickRestoreFolder = async (): Promise<string | null> => {
+      const restoreOverride = process.env.POS_E2E_RESTORE_DIR
+      if (restoreOverride && restoreOverride.trim() !== '') {
+        if (restoreOverride === 'LATEST_IN_RECEIPT_DIR' && receiptDirOverride && receiptDirOverride.trim() !== '') {
+          const entries = (await import('node:fs')).readdirSync(receiptDirOverride, { withFileTypes: true })
+            .filter((e) => e.isDirectory() && e.name.startsWith('backup-'))
+            .map((e) => e.name)
+            .sort()
+          const last = entries[entries.length - 1]
+          return last ? join(receiptDirOverride, last) : null
+        }
+        return restoreOverride
+      }
       const options = {
         title: 'Select backup folder to restore',
         properties: ['openDirectory'] as Array<'openDirectory'>,

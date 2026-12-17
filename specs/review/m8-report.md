@@ -42,12 +42,12 @@ Passed on 2026-12-17:
 - `npm run typecheck`
 - `npm run lint`
 - `npm test` (22 files, 296 tests)
-- `npm run test:e2e` (15 tests)
+- `npm run test:e2e` (18 tests, includes dedicated M8 settings/users/backup-restore E2E)
 - `npm run build`
 
 ## Notes / follow-ups
 
-- M8 e2e flows specified in the plan (user lifecycle, settings tax change affecting new sale only, backup/restore smoke) were not added as new Playwright specs in this pass; coverage was added via integration tests (`tests/integration/users-settings.test.ts`) and existing e2e regression remained green.
+- Dedicated M8 Playwright E2E coverage was added in `tests/e2e/settings-users.spec.ts` (user lifecycle with guards, tax change affects new sales only while old receipt remains unchanged, backup/restore smoke with relaunch). Test-only env hooks (`POS_E2E_RESTORE_DIR`, `POS_E2E_NO_RELAUNCH`) support deterministic restore E2E without native dialogs.
 - Logo files are stored through the existing managed image pipeline (`images/products/*` paths). They are included in backups because the whole `images/` directory is copied.
 - Restore uses a safety copy and restarts the process after file replacement.
 
