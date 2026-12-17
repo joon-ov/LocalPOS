@@ -41,6 +41,17 @@ export function Modal({
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  // Focus the first control only when the dialog opens. Do not re-run on every
+  // parent render (inline onClose handlers change identity on each render),
+  // otherwise focus is stolen from the field the user is typing in.
+  useEffect(() => {
+    if (!open) return
+    const focusTarget = panelRef.current ? (getFocusable(panelRef.current)[0] ?? null) : null
+    ;(focusTarget ?? panelRef.current)?.focus()
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -50,7 +61,7 @@ export function Modal({
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && dismissable) {
         event.stopPropagation()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab') return
@@ -77,14 +88,11 @@ export function Modal({
     }
     document.addEventListener('keydown', onKeyDown)
 
-    const focusTarget = panelRef.current ? (getFocusable(panelRef.current)[0] ?? null) : null
-    ;(focusTarget ?? panelRef.current)?.focus()
-
     return () => {
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [open, dismissable, onClose])
+  }, [open, dismissable])
 
   if (!open) return null
 
