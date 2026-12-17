@@ -38,10 +38,23 @@ Passed on 2026-12-17:
 - Permission checks remain in main-process guarded IPC/services.
 - Sales three-column layout unchanged.
 
+## macOS packaged smoke (2026-12-17)
+
+- Built unsigned packaged macOS arm64 app via `electron-builder --mac --dir --arm64` (code signing skipped; no Developer ID cert in environment).
+- Automated Playwright smoke against packaged `POS System.app` (clean temp `POS_DB_PATH`/`POS_USER_DATA`) passed:
+  - first-run setup -> dashboard
+  - login
+  - create category/product
+  - complete cash sale
+  - backup creation (manifest + db present)
+  - restore (relaunch suppressed) + relaunch + restored settings verified
+- This validates the packaged app bundle; it is **not** a DMG drag-install smoke on a clean macOS user account, and no notarization/signing was performed.
+
 ## Not completed / release blockers
 
 - **Windows installer smoke test on a clean Windows profile not run** (dev machine is macOS; R-09). `nsis` x64 config is present but unverified on Windows.
-- **macOS installer smoke test** (clean-profile install/open/setup/backup-restore) not formally executed as packaged DMG in this pass; build config is prepared.
+- **macOS DMG installer smoke test** (mount DMG, drag install, launch on clean user profile) not formally executed; unpacked packaged-app smoke passed.
+- **Code signing/notarization** not configured/verified (macOS build was unsigned).
 - **Formal screen-reader/manual accessibility audit** not performed; only targeted code-level a11y hardening and existing automated/e2e checks were run.
 - **`traceability.md` not fully re-audited/marked verified** in this pass.
 - **NFR performance on reference hardware** not measured; only synthetic automated query check was added.
