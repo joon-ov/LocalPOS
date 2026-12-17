@@ -56,11 +56,17 @@ Passed on 2026-12-17:
 - Smoke passed: first-run setup -> dashboard.
 - Caveats: not a human Finder drag-install on a clean macOS user account; no code signing/notarization; only arm64 DMG built/smoked (x64 not built on this run).
 
+## Windows build prep (2026-12-17)
+
+- Built unsigned Windows NSIS x64 installer on macOS: `release/POS System-0.1.0-x64.exe` (and blockmap) via `electron-builder --win nsis --x64`.
+- Prepared Windows smoke checklist: `specs/review/windows-smoke-checklist.md`.
+- Execution still required on a real clean Windows profile (R-09).
+
 ## Not completed / release blockers
 
-- **Windows installer smoke test on a clean Windows profile not run** (dev machine is macOS; R-09). `nsis` x64 config is present but unverified on Windows.
+- **Windows installer smoke test on a clean Windows profile not run** (dev machine is macOS; R-09). Unsigned NSIS x64 artifact built; checklist prepared; execution pending.
 - **macOS DMG human smoke** on a clean user account (Finder drag-install, launch without env overrides) not performed; automated drag-copy + launch smoke passed.
-- **Code signing/notarization** not configured/verified (macOS build was unsigned).
+- **Code signing/notarization** not configured/verified (macOS/Windows builds unsigned).
 - **macOS x64 DMG** not built/smoked in this pass (config includes x64; arm64 only verified).
 - **Formal screen-reader/manual accessibility audit** not performed; only targeted code-level a11y hardening and existing automated/e2e checks were run.
 - **`traceability.md` not fully re-audited/marked verified** in this pass.
