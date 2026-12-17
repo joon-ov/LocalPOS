@@ -4,6 +4,14 @@ import { createPortal } from 'react-dom'
 import { cn } from '../../lib/cn'
 import { CloseIcon } from './icons'
 
+function getFocusable(panel: HTMLElement): HTMLElement[] {
+  return Array.from(
+    panel.querySelectorAll<HTMLElement>(
+      'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true')
+}
+
 export interface ModalProps {
   open: boolean
   title: string
@@ -43,14 +51,34 @@ export function Modal({
       if (event.key === 'Escape' && dismissable) {
         event.stopPropagation()
         onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const panel = panelRef.current
+      if (!panel) return
+      const focusable = getFocusable(panel)
+      if (focusable.length === 0) {
+        event.preventDefault()
+        panel.focus()
+        return
+      }
+      const first = focusable[0]!
+      const last = focusable[focusable.length - 1]!
+      const active = document.activeElement as HTMLElement | null
+      if (event.shiftKey) {
+        if (active === first || !panel.contains(active)) {
+          event.preventDefault()
+          last.focus()
+        }
+      } else if (active === last) {
+        event.preventDefault()
+        first.focus()
       }
     }
     document.addEventListener('keydown', onKeyDown)
 
-    const focusTarget = panelRef.current?.querySelector<HTMLElement>(
-      'input:not([type="hidden"]), select, textarea, button, [tabindex]:not([tabindex="-1"])',
-    )
-    focusTarget?.focus()
+    const focusTarget = panelRef.current ? (getFocusable(panelRef.current)[0] ?? null) : null
+    ;(focusTarget ?? panelRef.current)?.focus()
 
     return () => {
       document.body.style.overflow = previousOverflow
@@ -72,6 +100,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className={cn(
           'relative my-auto flex max-h-[calc(100vh-2rem)] w-full flex-col rounded-xl bg-surface shadow-pop',
           widthClassName,

@@ -1,6 +1,6 @@
 # Implementation Plan — POS System
 
-**Version:** 1.1 · **Status:** Approved (M0–M5 complete; M6 next)
+**Version:** 1.2 · **Status:** M0–M8 complete; M9 partial (RC prep on macOS, Windows installer smoke pending)
 **Rule:** one module at a time; a milestone does not start until the previous one's exit criteria pass.
 
 ---
@@ -276,6 +276,8 @@ a new sale. **Met.**
 ---
 
 ### M9 — Hardening, accessibility, packaging, release candidate
+
+**Status:** Partial (2026-12-17) — evidence in `specs/review/m9-report.md`. macOS RC prep/hardening done; Windows installer smoke test pending.
 
 **Deliverables**
 - Full E2E regression suite; accessibility pass (keyboard, focus, labels, contrast).

@@ -105,3 +105,14 @@ The database is created on first launch at `{userData}/pos.sqlite`; set `POS_DB_
 There is no default account: the first Admin is created by the three-step first-run setup, which then
 signs in and opens the Dashboard. The suite also accepts `POS_IDLE_LOCK_MINUTES` (decimal minutes) to
 shorten the idle lock for E2E timing; neither variable is reachable from the renderer.
+
+## 7. Known limitations (v0.1.0 RC)
+
+- **Single workstation only.** No multi-terminal sync, no cloud, no remote admin.
+- **No hardware integration.** No barcode scanner, receipt printer, cash drawer, card terminal, or payment gateway.
+- **Manual payments only.** Payment method/reference are recorded by the cashier; no authorization/capture/verification.
+- **Digital receipts only.** Export is PDF/PNG via save dialog; no print dialog or printer integration.
+- **Manual backup/restore only.** Backups are user-initiated; restore replaces local DB/images and restarts the app.
+- **Windows installer smoke test not executed on this macOS dev machine.** `electron-builder` Windows `nsis` x64 config is present (release blocker for Windows until smoke-tested on a clean Windows profile). macOS packaging config is present (`dmg` arm64/x64).
+- **No native SQLite addon.** Uses Node's built-in `node:sqlite`; no `asarUnpack` is required for a native module.
+- **Performance dataset check is synthetic.** 100k-row/scale checks are covered by automated tests/fixtures; real-world workload validation should be performed on target hardware before production rollout.
