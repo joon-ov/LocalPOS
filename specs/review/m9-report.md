@@ -48,13 +48,20 @@ Passed on 2026-12-17:
   - complete cash sale
   - backup creation (manifest + db present)
   - restore (relaunch suppressed) + relaunch + restored settings verified
-- This validates the packaged app bundle; it is **not** a DMG drag-install smoke on a clean macOS user account, and no notarization/signing was performed.
+
+## macOS DMG smoke (2026-12-17)
+
+- Built unsigned arm64 DMG: `release/POS System-0.1.0-arm64.dmg` (`electron-builder --mac dmg --arm64`; signing skipped).
+- Mounted DMG, copied `POS System.app` to a temp install directory (drag-install simulation), removed quarantine attribute, launched the copied app with clean temp `POS_DB_PATH`/`POS_USER_DATA`.
+- Smoke passed: first-run setup -> dashboard.
+- Caveats: not a human Finder drag-install on a clean macOS user account; no code signing/notarization; only arm64 DMG built/smoked (x64 not built on this run).
 
 ## Not completed / release blockers
 
 - **Windows installer smoke test on a clean Windows profile not run** (dev machine is macOS; R-09). `nsis` x64 config is present but unverified on Windows.
-- **macOS DMG installer smoke test** (mount DMG, drag install, launch on clean user profile) not formally executed; unpacked packaged-app smoke passed.
+- **macOS DMG human smoke** on a clean user account (Finder drag-install, launch without env overrides) not performed; automated drag-copy + launch smoke passed.
 - **Code signing/notarization** not configured/verified (macOS build was unsigned).
+- **macOS x64 DMG** not built/smoked in this pass (config includes x64; arm64 only verified).
 - **Formal screen-reader/manual accessibility audit** not performed; only targeted code-level a11y hardening and existing automated/e2e checks were run.
 - **`traceability.md` not fully re-audited/marked verified** in this pass.
 - **NFR performance on reference hardware** not measured; only synthetic automated query check was added.
