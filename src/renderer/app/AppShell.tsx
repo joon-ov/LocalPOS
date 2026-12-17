@@ -18,10 +18,8 @@ import { ProductsScreen } from '../screens/ProductsScreen'
 import { InventoryScreen } from '../screens/InventoryScreen'
 import { HistoryScreen } from '../screens/HistoryScreen'
 import { ReportsScreen } from '../screens/ReportsScreen'
-import {
-  SettingsScreen,
-  UsersScreen,
-} from '../screens/ModuleScreens'
+import { UsersScreen } from '../screens/UsersScreen'
+import { SettingsScreen } from '../screens/SettingsScreen'
 import { ChangePasswordScreen } from '../screens/ChangePasswordScreen'
 
 type PendingAction = { kind: 'navigate'; to: string } | { kind: 'logout' } | { kind: 'lock' }

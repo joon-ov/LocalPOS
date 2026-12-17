@@ -141,12 +141,19 @@ beforeEach(() => {
     reports,
     reportExport,
     receipts,
+    users: {} as never,
+    backup: {} as never,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',
     dbPath: ':memory:',
     isPackaged: true,
     platform: 'darwin',
+    userDataPath: '',
+    logPath: '',
+    pickLogo: async () => ({ cancelled: true as const }),
+    pickBackupDestination: async () => null,
+    pickRestoreFolder: async () => null,
   }
   registerIpc(context)
 })
@@ -201,6 +208,18 @@ describe('IPC guard pipeline', () => {
         'sales.get',
         'sales.list',
         'sales.void',
+        'settings.backupCreate',
+        'settings.diagnostics',
+        'settings.get',
+        'settings.pickLogo',
+        'settings.reconcileInventory',
+        'settings.restore',
+        'settings.update',
+        'users.create',
+        'users.list',
+        'users.resetPassword',
+        'users.setActive',
+        'users.update',
       ].sort(),
     )
   })

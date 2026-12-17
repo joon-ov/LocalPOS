@@ -1,5 +1,6 @@
 import type { AuthService } from '../services/auth.service'
 import type { AuditService } from '../services/audit.service'
+import type { BackupService } from '../services/backup.service'
 import type { CategoryService } from '../services/category.service'
 import type { DatabasePort } from '../db/port'
 import type { ImageService } from '../services/image.service'
@@ -13,6 +14,7 @@ import type { SalesCsvExportService } from '../services/sales-export.service'
 import type { SaleService } from '../services/sale.service'
 import type { SessionService } from '../services/session.service'
 import type { SettingsService } from '../services/settings.service'
+import type { UserService } from '../services/user.service'
 
 /** Everything a handler may use. Built once at startup. */
 export interface IpcContext {
@@ -30,6 +32,8 @@ export interface IpcContext {
   reports: ReportService
   reportExport: ReportExportService
   receipts: ReceiptExportService
+  users: UserService
+  backup: BackupService
   logger: Logger
   /** Exact URL prefixes accepted as the renderer frame (dev server or file://). */
   trustedOrigins: string[]
@@ -37,4 +41,10 @@ export interface IpcContext {
   dbPath: string
   isPackaged: boolean
   platform: string
+  userDataPath: string
+  logPath: string
+  /** Native pickers used by M8 settings flows. */
+  pickLogo: () => Promise<{ cancelled: true } | { cancelled: false; imagePath: string; thumbPath: string }>
+  pickBackupDestination: () => Promise<string | null>
+  pickRestoreFolder: () => Promise<string | null>
 }

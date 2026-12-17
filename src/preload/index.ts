@@ -123,6 +123,20 @@ const api: PosApi = {
     ipcRenderer.invoke('receipt.export', input),
   receiptShowInFolder: (input: ReceiptShowInFolderInput): Promise<Result<OkResult>> =>
     ipcRenderer.invoke('receipt.showInFolder', input),
+
+  usersList: (input) => ipcRenderer.invoke('users.list', input),
+  usersCreate: (input) => ipcRenderer.invoke('users.create', input),
+  usersUpdate: (input) => ipcRenderer.invoke('users.update', input),
+  usersResetPassword: (input) => ipcRenderer.invoke('users.resetPassword', input),
+  usersSetActive: (input) => ipcRenderer.invoke('users.setActive', input),
+
+  settingsGet: () => ipcRenderer.invoke('settings.get'),
+  settingsUpdate: (input) => ipcRenderer.invoke('settings.update', input),
+  settingsPickLogo: () => ipcRenderer.invoke('settings.pickLogo'),
+  settingsBackupCreate: () => ipcRenderer.invoke('settings.backupCreate'),
+  settingsRestore: () => ipcRenderer.invoke('settings.restore'),
+  settingsDiagnostics: () => ipcRenderer.invoke('settings.diagnostics'),
+  settingsReconcileInventory: () => ipcRenderer.invoke('settings.reconcileInventory'),
 }
 
 contextBridge.exposeInMainWorld('pos', Object.freeze(api))

@@ -1,6 +1,6 @@
 # Feature 11 — System Settings
 
-**Module:** R-11 · **Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Module:** R-11 · **Version:** 1.1 · **Status:** Implemented (M8)
 **Depends on:** settings store, backup, auth · **Affects:** sales, receipts, reports, security
 **Related:** `ui-design.md §7.9`, `database-design.md §9`, `architecture.md §10` (typed keys)
 
@@ -200,14 +200,15 @@ Printer/device configuration (forbidden), network, cloud, or auto-update setting
 multi-tax, theme/language customization, license activation, customer-facing display configuration,
 user management (separate module), scheduled backups.
 
-## 12. Open questions
+## 12. Open questions (resolved)
 
 - **OQ-37** Should the store header be snapshotted per sale instead of using the current letterhead?
-  Proposed: current letterhead (simpler; data rows remain immutable). Confirm.
-- **OQ-38** Should backups be automatic on exit or on a schedule? Proposed: manual only in v1 (no
-  background tasks), with a reminder on the Dashboard if no backup exists in 7 days (optional).
-- **OQ-39** Should tax rate allow 0%? Proposed: yes, equivalent to disabling tax.
-- **OQ-40** Should the TIN be required? Proposed: optional (not all stores want it displayed).
+  **Decided (M8):** current letterhead. Store profile/logo/footer render from current settings;
+  sale line/tax/total/payment/receipt-number data remains immutable.
+- **OQ-38** Should backups be automatic on exit or on a schedule? **Decided (M8):** manual only in v1.
+  No background/scheduled backups; no dashboard reminder implemented in M8.
+- **OQ-39** Should tax rate allow 0%? **Decided (M8):** yes. 0% is allowed (equivalent to no tax).
+- **OQ-40** Should the TIN be required? **Decided (M8):** optional.
 
 ## 13. Test notes
 
@@ -222,3 +223,4 @@ user management (separate module), scheduled backups.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
+| 1.1 | 2026-12-17 | Resolved OQ-37/38/39/40; marked implemented for M8 (manual backup/restore, letterhead settings, 0% tax allowed, optional TIN). |

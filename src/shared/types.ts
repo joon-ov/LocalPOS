@@ -28,7 +28,13 @@ import type {
   SaleGetInput,
   SaleListInput,
   SaleVoidInput,
+  SettingsUpdateInput,
   SetupInput,
+  UserCreateInput,
+  UserListInput,
+  UserResetPasswordInput,
+  UserSetActiveInput,
+  UserUpdateInput,
 } from './schemas'
 import type { AppErrorPayload } from './errors'
 import type { StockState } from './products'
@@ -320,6 +326,104 @@ export interface CashierOption {
 }
 
 // ------------------------------------------------------------
+// M8 — user management (feature 10)
+// ------------------------------------------------------------
+
+export interface UserListItem {
+  id: string
+  username: string
+  fullName: string
+  role: Role
+  isActive: boolean
+  mustChangePassword: boolean
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export interface PasswordResetResult {
+  userId: string
+  mustChangePassword: true
+}
+
+export interface UserCreateResult {
+  user: UserListItem
+}
+
+// ------------------------------------------------------------
+// M8 — settings / backup (feature 11)
+// ------------------------------------------------------------
+
+export interface StoreSettings {
+  name: string
+  address: string
+  contact: string
+  tin: string
+  logoPath: string
+  receiptFooter: string
+}
+
+export interface TaxSettings {
+  enabled: boolean
+  rateBp: number
+  inclusive: boolean
+}
+
+export interface SecuritySettings {
+  lockoutAttempts: number
+  lockoutSeconds: number
+  minPasswordLength: number
+  idleLockMinutes: number
+}
+
+export interface PosSettings {
+  maxCashierDiscountPercent: number
+  lowStockThresholdDefault: number
+}
+
+export interface SettingsDTO {
+  store: StoreSettings
+  tax: TaxSettings
+  pos: PosSettings
+  security: SecuritySettings
+}
+
+export interface BackupManifest {
+  appVersion: string
+  schemaVersion: number
+  createdAt: string
+  dbFile: string
+  dbSha256: string
+  imagesCount: number
+}
+
+export interface BackupCreateResult {
+  folderPath: string
+  manifest: BackupManifest
+}
+
+export interface RestoreResult {
+  restoredFrom: string
+  preRestoreCopyPath: string
+  restartRequired: true
+}
+
+export interface DiagnosticsDTO {
+  appVersion: string
+  schemaVersion: number
+  sqliteVersion: string
+  platform: string
+  isPackaged: boolean
+  dbPath: string
+  userDataPath: string
+  logPath: string
+  dbSizeBytes: number
+  imagesCount: number
+  imagesBytes: number
+  lastBackupAt: string | null
+  now: string
+}
+
+// ------------------------------------------------------------
 // M7 — dashboard and reports
 // ------------------------------------------------------------
 
@@ -504,4 +608,18 @@ export interface PosApi {
 
   receiptExport(input: ReceiptExportInput): Promise<Result<ReceiptExportResult>>
   receiptShowInFolder(input: ReceiptShowInFolderInput): Promise<Result<OkResult>>
+
+  usersList(input: UserListInput): Promise<Result<UserListItem[]>>
+  usersCreate(input: UserCreateInput): Promise<Result<UserCreateResult>>
+  usersUpdate(input: UserUpdateInput): Promise<Result<UserListItem>>
+  usersResetPassword(input: UserResetPasswordInput): Promise<Result<PasswordResetResult>>
+  usersSetActive(input: UserSetActiveInput): Promise<Result<UserListItem>>
+
+  settingsGet(): Promise<Result<SettingsDTO>>
+  settingsUpdate(input: SettingsUpdateInput): Promise<Result<SettingsDTO>>
+  settingsPickLogo(): Promise<Result<ImagePickResult>>
+  settingsBackupCreate(): Promise<Result<BackupCreateResult>>
+  settingsRestore(): Promise<Result<RestoreResult>>
+  settingsDiagnostics(): Promise<Result<DiagnosticsDTO>>
+  settingsReconcileInventory(): Promise<Result<InventoryReconcileResult>>
 }

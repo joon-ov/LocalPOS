@@ -15,6 +15,7 @@ export type ErrorCode =
   | 'BACKUP_INVALID'
   | 'IO_ERROR'
   | 'DB_ERROR'
+  | 'CANCELLED'
   | 'INTERNAL_ERROR'
 
 export interface AppErrorPayload {
@@ -66,5 +67,6 @@ export const FALLBACK_MESSAGES: Record<ErrorCode, string> = {
   BACKUP_INVALID: 'That backup cannot be restored.',
   IO_ERROR: 'Could not access the file. Please try again.',
   DB_ERROR: 'The action was not saved. Please try again.',
+  CANCELLED: 'Cancelled.',
   INTERNAL_ERROR: 'Something went wrong. The action was not saved.',
 }

@@ -1,6 +1,6 @@
 # Feature 10 — User Management
 
-**Module:** R-10 · **Version:** 1.0 (proposed) · **Status:** Awaiting approval
+**Module:** R-10 · **Version:** 1.1 · **Status:** Implemented (M8)
 **Depends on:** auth · **Related:** `constitution.md §4`, `ui-design.md §7.8`
 
 ---
@@ -168,3 +168,4 @@ staff scheduling.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
+| 1.1 | 2026-12-17 | Resolved OQ-34/35/36; marked implemented for M8 (last-admin guard, generated/typed temp passwords, no recent-activity view). |

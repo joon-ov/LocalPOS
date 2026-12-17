@@ -153,12 +153,19 @@ beforeEach(() => {
       showItemInFolder: () => {},
       logger,
     }),
+    users: {} as never,
+    backup: {} as never,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',
     dbPath: ':memory:',
     isPackaged: true,
     platform: 'darwin',
+    userDataPath: userData,
+    logPath: '',
+    pickLogo: async () => ({ cancelled: true as const }),
+    pickBackupDestination: async () => null,
+    pickRestoreFolder: async () => null,
   }
   registerIpc(context)
 })

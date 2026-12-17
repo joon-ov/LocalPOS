@@ -1,5 +1,9 @@
 import { DEFAULT_SETTINGS, SETTING_KEYS } from '../../shared/constants'
+import { AppError } from '../../shared/errors'
+import type { SettingsUpdateInput } from '../../shared/schemas'
+import type { SettingsDTO } from '../../shared/types'
 import type { DatabasePort } from '../db/port'
+import { withTransaction } from '../db/transaction'
 
 /**
  * Typed access to the `settings` key/value table (architecture §10).
@@ -24,7 +28,7 @@ export class SettingsService {
     this.reload()
   }
 
-  private reload(): void {
+  reload(): void {
     const rows = this.db.prepare('SELECT key, value FROM settings').all<{
       key: string
       value: string
@@ -48,29 +52,94 @@ export class SettingsService {
   set(key: string, value: string): void {
     this.db
       .prepare(
-        `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+        `INSERT INTO settings (key, value, updated_at)
+         VALUES (?, ?, datetime('now'))
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
       )
-      .run(key, value, new Date().toISOString())
+      .run(key, value)
     this.cache.set(key, value)
   }
 
-  getAll(): Record<string, string> {
-    return { ...DEFAULTS, ...Object.fromEntries(this.cache) }
+  /** Compatibility for older callers. */
+  invalidate(): void {
+    this.reload()
   }
 
   storeProfile(): StoreProfile {
+    const s = this.getTyped().store
+    return { ...s }
+  }
+
+  getTyped(): SettingsDTO {
     return {
-      name: this.get(SETTING_KEYS.storeName),
-      address: this.get(SETTING_KEYS.storeAddress),
-      contact: this.get(SETTING_KEYS.storeContact),
-      tin: this.get(SETTING_KEYS.storeTin),
-      logoPath: this.get(SETTING_KEYS.storeLogoPath),
-      receiptFooter: this.get(SETTING_KEYS.storeReceiptFooter),
+      store: {
+        name: this.get(SETTING_KEYS.storeName),
+        address: this.get(SETTING_KEYS.storeAddress),
+        contact: this.get(SETTING_KEYS.storeContact),
+        tin: this.get(SETTING_KEYS.storeTin),
+        logoPath: this.get(SETTING_KEYS.storeLogoPath),
+        receiptFooter: this.get(SETTING_KEYS.storeReceiptFooter),
+      },
+      tax: {
+        enabled: this.getBoolean(SETTING_KEYS.taxEnabled),
+        rateBp: this.getInt(SETTING_KEYS.taxRateBp, 1200),
+        inclusive: this.getBoolean(SETTING_KEYS.taxInclusive),
+      },
+      pos: {
+        maxCashierDiscountPercent: this.getInt(SETTING_KEYS.maxCashierDiscountPercent, 10),
+        lowStockThresholdDefault: this.getInt(SETTING_KEYS.lowStockThresholdDefault, 5),
+      },
+      security: {
+        lockoutAttempts: this.getInt(SETTING_KEYS.lockoutAttempts, 5),
+        lockoutSeconds: this.getInt(SETTING_KEYS.lockoutSeconds, 60),
+        minPasswordLength: this.getInt(SETTING_KEYS.minPasswordLength, 8),
+        idleLockMinutes: this.getInt(SETTING_KEYS.idleLockMinutes, 15),
+      },
     }
   }
 
-  invalidate(): void {
+  updateTyped(input: SettingsUpdateInput): SettingsDTO {
+    if (!input.store.name.trim()) {
+      throw new AppError('VALIDATION_ERROR', 'Store name is required.', { 'store.name': 'Store name is required.' })
+    }
+    const logoPath = input.store.logoPath ?? ''
+    if (logoPath && !/^images\/products\/[0-9a-f-]{36}\.webp$/.test(logoPath)) {
+      throw new AppError('VALIDATION_ERROR', 'Choose a valid logo image.', { 'store.logoPath': 'Choose a valid logo image.' })
+    }
+    const rateBp = Math.round(Number(input.tax.ratePercent) * 100)
+    if (!Number.isFinite(rateBp) || rateBp < 0 || rateBp > 5000) {
+      throw new AppError('VALIDATION_ERROR', 'Enter a rate between 0 and 50.', {
+        'tax.ratePercent': 'Enter a rate between 0 and 50.',
+      })
+    }
+
+    const entries: Array<[string, string]> = [
+      [SETTING_KEYS.storeName, input.store.name.trim()],
+      [SETTING_KEYS.storeAddress, input.store.address.trim()],
+      [SETTING_KEYS.storeContact, input.store.contact.trim()],
+      [SETTING_KEYS.storeTin, input.store.tin.trim()],
+      [SETTING_KEYS.storeLogoPath, input.store.logoPath ?? ''],
+      [SETTING_KEYS.storeReceiptFooter, input.store.receiptFooter.trim()],
+      [SETTING_KEYS.taxEnabled, String(input.tax.enabled)],
+      [SETTING_KEYS.taxRateBp, String(rateBp)],
+      [SETTING_KEYS.taxInclusive, String(input.tax.inclusive)],
+      [SETTING_KEYS.maxCashierDiscountPercent, String(input.pos.maxCashierDiscountPercent)],
+      [SETTING_KEYS.lowStockThresholdDefault, String(input.pos.lowStockThresholdDefault)],
+      [SETTING_KEYS.lockoutAttempts, String(input.security.lockoutAttempts)],
+      [SETTING_KEYS.lockoutSeconds, String(input.security.lockoutSeconds)],
+      [SETTING_KEYS.minPasswordLength, String(input.security.minPasswordLength)],
+      [SETTING_KEYS.idleLockMinutes, String(input.security.idleLockMinutes)],
+    ]
+
+    withTransaction(this.db, () => {
+      const stmt = this.db.prepare(
+        `INSERT INTO settings (key, value, updated_at)
+         VALUES (?, ?, datetime('now'))
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      for (const [key, value] of entries) stmt.run(key, value)
+    })
     this.reload()
+    return this.getTyped()
   }
 }

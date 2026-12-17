@@ -125,4 +125,24 @@ export const api = {
     call(() => window.pos.receiptExport(input)),
   receiptShowInFolder: (input: Parameters<typeof window.pos.receiptShowInFolder>[0]) =>
     call(() => window.pos.receiptShowInFolder(input)),
+
+  usersList: (input: Parameters<typeof window.pos.usersList>[0]) =>
+    call(() => window.pos.usersList(input)),
+  usersCreate: (input: Parameters<typeof window.pos.usersCreate>[0]) =>
+    call(() => window.pos.usersCreate(input)),
+  usersUpdate: (input: Parameters<typeof window.pos.usersUpdate>[0]) =>
+    call(() => window.pos.usersUpdate(input)),
+  usersResetPassword: (input: Parameters<typeof window.pos.usersResetPassword>[0]) =>
+    call(() => window.pos.usersResetPassword(input)),
+  usersSetActive: (input: Parameters<typeof window.pos.usersSetActive>[0]) =>
+    call(() => window.pos.usersSetActive(input)),
+
+  settingsGet: () => call(() => window.pos.settingsGet()),
+  settingsUpdate: (input: Parameters<typeof window.pos.settingsUpdate>[0]) =>
+    call(() => window.pos.settingsUpdate(input)),
+  settingsPickLogo: () => call(() => window.pos.settingsPickLogo()),
+  settingsBackupCreate: () => call(() => window.pos.settingsBackupCreate()),
+  settingsRestore: () => call(() => window.pos.settingsRestore()),
+  settingsDiagnostics: () => call(() => window.pos.settingsDiagnostics()),
+  settingsReconcileInventory: () => call(() => window.pos.settingsReconcileInventory()),
 }

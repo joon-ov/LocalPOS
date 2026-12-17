@@ -25,6 +25,8 @@ import { ReceiptExportService } from './services/receipt.service'
 import { ChromiumReceiptRenderer } from './services/receipt.renderer'
 import { ImageService } from './services/image.service'
 import { ChromiumImageTranscoder } from './services/image.transcoder'
+import { UserService } from './services/user.service'
+import { BackupService } from './services/backup.service'
 import { APP_NAME, DB_FILE_NAME } from '../shared/constants'
 import type { SessionEvent } from '../shared/types'
 
@@ -345,6 +347,75 @@ if (!gotLock) {
       logger,
     })
 
+    const users = new UserService(opened.db, opened.settings, audit)
+    const backup = new BackupService({
+      db: opened.db,
+      audit,
+      logger,
+      dbPath,
+      userDataPath: userData,
+      appVersion: app.getVersion(),
+      isPackaged: app.isPackaged,
+      platform: process.platform,
+      logPath: logPathFor(app.getPath('userData')),
+      closeDb: () => {
+        try {
+          database?.close()
+        } finally {
+          database = null
+        }
+      },
+      relaunch: () => {
+        app.relaunch()
+        app.exit(0)
+      },
+    })
+
+    const pickLogo = async () => {
+      const options = {
+        title: 'Select store logo',
+        properties: ['openFile'] as Array<'openFile'>,
+        filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+      }
+      const result =
+        mainWindow && !mainWindow.isDestroyed()
+          ? await dialog.showOpenDialog(mainWindow, options)
+          : await dialog.showOpenDialog(options)
+      if (result.canceled || !result.filePaths[0]) return { cancelled: true as const }
+      const imported = await images.importFromFile(result.filePaths[0])
+      return { cancelled: false as const, ...imported }
+    }
+
+    const pickBackupDestination = async (): Promise<string | null> => {
+      if (receiptDirOverride && receiptDirOverride.trim() !== '') {
+        mkdirSync(receiptDirOverride, { recursive: true })
+        return receiptDirOverride
+      }
+      const options = {
+        title: 'Choose backup folder location',
+        properties: ['openDirectory', 'createDirectory'] as Array<'openDirectory' | 'createDirectory'>,
+        defaultPath: app.getPath('documents'),
+      }
+      const result =
+        mainWindow && !mainWindow.isDestroyed()
+          ? await dialog.showOpenDialog(mainWindow, options)
+          : await dialog.showOpenDialog(options)
+      return result.canceled || !result.filePaths[0] ? null : result.filePaths[0]
+    }
+
+    const pickRestoreFolder = async (): Promise<string | null> => {
+      const options = {
+        title: 'Select backup folder to restore',
+        properties: ['openDirectory'] as Array<'openDirectory'>,
+        defaultPath: join(app.getPath('userData'), 'backups'),
+      }
+      const result =
+        mainWindow && !mainWindow.isDestroyed()
+          ? await dialog.showOpenDialog(mainWindow, options)
+          : await dialog.showOpenDialog(options)
+      return result.canceled || !result.filePaths[0] ? null : result.filePaths[0]
+    }
+
     protocol.handle(IMAGE_SCHEME, (request) => {
       let url: URL
       try {
@@ -382,12 +453,19 @@ if (!gotLock) {
       reports,
       reportExport,
       receipts,
+      users,
+      backup,
       logger,
       trustedOrigins: trustedOrigins(),
       appVersion: app.getVersion(),
       dbPath,
       isPackaged: app.isPackaged,
       platform: process.platform,
+      userDataPath: userData,
+      logPath: logPathFor(app.getPath('userData')),
+      pickLogo,
+      pickBackupDestination,
+      pickRestoreFolder,
     }
     registerIpc(context)
     buildMenu()

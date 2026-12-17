@@ -252,6 +252,8 @@ a new sale. **Met.**
 
 ### M8 — User management, settings, backup/restore
 
+**Status:** Complete (2026-12-17) — evidence in `specs/review/m8-report.md`.
+
 **Specs:** `features/10-user-management.md`, `features/11-system-settings.md`
 **Deliverables**
 - Users screen + guards (unique username, last admin, self-protection, temp password flow).

@@ -5,7 +5,7 @@ inventory, payments recording, digital receipts, history, reporting, authenticat
 management — all through the graphical interface, with **no hardware integration of any kind**.
 
 > **Status: Phase 1–3 complete (specification). M0–M7 implemented and verified (M0 scaffold, M1 auth/onboarding/shell, M2 catalog, M3 inventory, M4 sales core, M5 receipts, M6 history/void, M7 dashboard/reports).**
-> Next milestone: M8 — users, settings, backup/restore.
+> Next milestone: M9 — hardening, accessibility, packaging, release candidate (M8 complete).
 > See [`specs/review/phase-3-review.md`](specs/review/phase-3-review.md),
 > [`specs/review/m0-report.md`](specs/review/m0-report.md),
 > [`specs/review/m1-report.md`](specs/review/m1-report.md),
