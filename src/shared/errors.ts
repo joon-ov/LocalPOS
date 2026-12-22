@@ -16,6 +16,8 @@ export type ErrorCode =
   | 'IO_ERROR'
   | 'DB_ERROR'
   | 'CANCELLED'
+  | 'UPDATE_UNAVAILABLE'
+  | 'UPDATE_FAILED'
   | 'INTERNAL_ERROR'
 
 export interface AppErrorPayload {
@@ -68,5 +70,7 @@ export const FALLBACK_MESSAGES: Record<ErrorCode, string> = {
   IO_ERROR: 'Could not access the file. Please try again.',
   DB_ERROR: 'The action was not saved. Please try again.',
   CANCELLED: 'Cancelled.',
+  UPDATE_UNAVAILABLE: 'Updates work only in the installed app.',
+  UPDATE_FAILED: 'Could not check for updates. Try again later.',
   INTERNAL_ERROR: 'Something went wrong. The action was not saved.',
 }

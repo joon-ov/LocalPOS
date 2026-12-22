@@ -6,6 +6,11 @@
 export const APP_NAME = 'POS System'
 export const DB_FILE_NAME = 'pos.sqlite'
 
+/** Public update feed approved in ADR-014. Never user-configurable. */
+export const GITHUB_OWNER = 'joon-ov'
+export const GITHUB_REPO = 'LocalPOS'
+export const GITHUB_RELEASE_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`
+
 export const ROLES = ['ADMIN', 'MANAGER', 'CASHIER'] as const
 export type Role = (typeof ROLES)[number]
 

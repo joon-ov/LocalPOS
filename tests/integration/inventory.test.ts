@@ -175,6 +175,7 @@ beforeEach(() => {
     }),
     users: {} as never,
     backup: {} as never,
+    updates: {} as never,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',

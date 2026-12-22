@@ -1,6 +1,6 @@
 # Feature Specification Index
 
-**Version:** 1.0 · Every system module has exactly one specification below.
+**Version:** 1.1 · Every system module has exactly one specification below.
 Each specification follows the same template so it can be reviewed, tested and traced consistently.
 
 ## Template
@@ -35,7 +35,8 @@ Each specification follows the same template so it can be reviewed, tested and t
 | 09 | Reports & Analytics | R-09 | [09-reports-analytics.md](09-reports-analytics.md) | 17 | 13 | M7 | Proposed |
 | 10 | User Management | R-10 | [10-user-management.md](10-user-management.md) | 15 | 12 | M8 | Proposed |
 | 11 | System Settings | R-11 | [11-system-settings.md](11-system-settings.md) | 19 | 13 | M8 | Proposed |
-| | **Total** | | | **197** | **144** | | |
+| 12 | Application Updates | R-12 | [12-auto-update.md](12-auto-update.md) | 12 | 10 | M10 | Approved |
+| | **Total** | | | **209** | **154** | | |
 
 ## Supporting documents
 
@@ -63,3 +64,10 @@ Each specification follows the same template so it can be reviewed, tested and t
 A behavioral change requires updating the spec's version, changelog and (if applicable) the
 traceability matrix in the same change set. Changes to locked requirements (constitution Article 2,
 the Sales layout, the permission matrix) require major-version approval.
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 2026-12-09 | Initial module index. |
+| 1.1 | 2026-12-21 | Added approved module R-12 (Application Updates) after ADR-014. |

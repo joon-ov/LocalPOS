@@ -10,6 +10,7 @@ import { registerInventoryIpc } from './inventory'
 import { registerReportIpc } from './reports'
 import { registerSalesIpc } from './sales'
 import { registerSettingsIpc } from './settings'
+import { registerUpdatesIpc } from './updates'
 import { registerUsersIpc } from './users'
 import { registerHandler } from './guard'
 
@@ -24,6 +25,7 @@ export function registerIpc(context: IpcContext): void {
   registerReportIpc(context)
   registerUsersIpc(context)
   registerSettingsIpc(context)
+  registerUpdatesIpc(context)
 
   registerHandler<void, AppInfo>(
     'app.info',

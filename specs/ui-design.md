@@ -1,6 +1,6 @@
 # UI Design — POS System
 
-**Version:** 1.1 · **Status:** Approved (Sales layout locked; receipt panel actions implemented in M5) · **Governed by:** `constitution.md` Art. 2.1, 3.9
+**Version:** 1.2 · **Status:** Approved (Sales layout locked; receipt panel actions M5; update UI M10) · **Governed by:** `constitution.md` Art. 2.1, 3.9
 **Locked:** The Sales screen layout in §6 is approved and may not be replaced. Changes require a major spec revision.
 
 ---
@@ -387,9 +387,24 @@ Each panel has its own Save with dirty-state indication and a sticky footer on l
 - Replacing product cards with a plain text list.
 - Adding a print button that opens the OS print dialog.
 
-## 11. Changelog
+## 11. Application update UI (Admin only)
+
+- The app header may show a compact **Update available** badge for Admins in states `available`,
+  `manual`, `downloaded`, or `error`. It navigates to Settings; it never covers the Sales columns.
+- Settings gains an **Application update** section below Data & maintenance. It shows current and
+  available versions, a plain-language state, optional download progress text, and the allowed
+  actions: **Check now**, **Download update** (Windows), **Open release page** (macOS), and
+  **Restart to install** (Windows, after download).
+- **Restart to install** is disabled while the cart is not empty and requires a confirmation dialog
+  naming the restart. Loading states use the existing `Spinner`; errors use the existing toast plus
+  an inline message.
+- Cashiers and Managers see neither the badge nor the section. No color-only status: every state
+  has a text label.
+
+## 12. Changelog
 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial UI specification; Sales layout locked |
 | 1.1 | 2026-12-14 | M5 sync: status lives inside the receipt document (panel header is title-only); **Save PDF**/**Save PNG** actions below the post-sale receipt with a "Show in folder" toast; success dialog keeps New Sale/Close until **View Receipt** arrives in M6. Locked three-column layout unchanged. |
+| 1.2 | 2026-12-21 | M10 sync: Admin-only update badge and Settings section added; Sales layout unchanged. |

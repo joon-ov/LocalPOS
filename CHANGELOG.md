@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 (2026-12-21)
+
+### Added
+- Admin-only application updates (R-12, ADR-014): packaged startup check, manual check, Windows
+  download with progress and confirmed install/restart, macOS release-page notice.
+- GitHub Releases publish provider, macOS `zip` target, and a `v*` tag GitHub Actions workflow that
+  uploads installers, blockmaps and update metadata with no paid hosting.
+- `electron-updater` confined to `src/main/updater/**`; typed `updates.*` IPC and pushed status events.
+
+### Changed
+- Constitution 2.0, ADR-014 and specs updated: offline rule now permits one scoped updater path.
+  The locked Sales layout and permission matrix are unchanged.
+
 ## 0.1.0 (2026-12-17)
 
 Initial release candidate of the POS System (M0–M9).

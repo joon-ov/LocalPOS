@@ -57,6 +57,13 @@ export const api = {
   lock: () => call(() => window.pos.lock()),
   onSessionEvent: (handler: Parameters<typeof window.pos.onSessionEvent>[0]) =>
     window.pos.onSessionEvent(handler),
+  updatesStatus: () => call(() => window.pos.updatesStatus()),
+  updatesCheck: () => call(() => window.pos.updatesCheck()),
+  updatesDownload: () => call(() => window.pos.updatesDownload()),
+  updatesInstall: () => call(() => window.pos.updatesInstall()),
+  updatesOpenRelease: () => call(() => window.pos.updatesOpenRelease()),
+  onUpdateStatus: (handler: Parameters<typeof window.pos.onUpdateStatus>[0]) =>
+    window.pos.onUpdateStatus(handler),
 
   categoriesList: (input: Parameters<typeof window.pos.categoriesList>[0]) =>
     call(() => window.pos.categoriesList(input)),

@@ -1,6 +1,6 @@
 # Requirement Traceability Matrix
 
-**Version:** 1.5 (through M5) · **Update rule:** every milestone adds the concrete
+**Version:** 1.6 (through M10 R-12 amendment) · **Update rule:** every milestone adds the concrete
 test name that proves each in-scope acceptance criterion, and the status is changed only when that
 test passes.
 
@@ -26,7 +26,8 @@ Legend — **Status:** `Spec` = specified only · `Test` = test written · `Pass
 | Reports & Analytics | R-09 | `features/09` | FR-REP-01…17 | 13 | U, I, E, perf | M7 |
 | User Management | R-10 | `features/10` | FR-USER-01…15 | 12 | I, E | M8 |
 | System Settings | R-11 | `features/11` | FR-SET-01…19 | 13 | U, I, E | M8 |
-| **Total** | | | **197 FR** | **144 AC** | | |
+| Application Updates | R-12 | `features/12` | FR-UPD-01…12 | 10 | U, I, M | M10 |
+| **Total** | | | **209 FR** | **154 AC** | | |
 
 ## 2. Critical acceptance criteria → proving test (seed rows)
 
@@ -133,6 +134,16 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-USER-04/05 | Self and last Admin protected | `users.self-protection`, `users.last-admin-guard` | I | Spec |
 | AC-SET-03 | Tax changes never rewrite sales | `settings.tax-does-not-rewrite-sales` | I | Spec |
 | AC-SET-07/08 | Backup integrity and restore | `settings.backup-manifest-checksum`, `settings.restore-round-trip` | I/E | Spec |
+| AC-UPD-01 | Dev builds make no update request; state `unavailable` | `update.test.ts` “reports unavailable and performs no request in development” | U | Pass |
+| AC-UPD-02 | One packaged startup check | `main/index.ts` guards `app.isPackaged` before `updates.check()`; release artifacts built locally | M | Manual (packaged runtime not exercised) |
+| AC-UPD-03 | Unauthenticated/Cashier/Manager rejected | `update.test.ts` “applies the Admin-only channel policy”; `registerUpdatesIpc` uses `roles: ['ADMIN']` | U | Pass |
+| AC-UPD-04 | Windows available → downloading → downloaded → install | `update.test.ts` “runs the full Windows check/download/install flow…” | U | Pass |
+| AC-UPD-05 | macOS notify-only; download/install rejected | `update.test.ts` “is notify-only on macOS” | U | Pass |
+| AC-UPD-06 | Progress pushed with percent/transferred/total | `update.test.ts` download-progress assertion in the Windows flow test | U | Pass |
+| AC-UPD-07 | No install with a non-empty cart or in-flight operation | `update.test.ts` “blocks download while a check is in flight” and “install safety gate”; `UpdatePanel` disables the button | U | Pass |
+| AC-UPD-08 | Workflow publishes metadata and rejects mismatched tags | `.github/workflows/release.yml` tag check + Windows/macOS publish jobs; local `dist --win/--mac` produced `latest.yml`, `latest-mac.yml`, blockmaps | M | Manual (CI publish not run) |
+| AC-UPD-09 | Renderer network block/CSP unchanged; sole updater import | `compliance.test.ts` “makes no POS network request and confines the updater to its adapter”; `webRequest` block untouched | U/M | Pass |
+| AC-UPD-10 | Locked Sales layout unchanged | `sales.spec.ts` `expectLockedColumns` at 1180/1920 | E | Pass |
 
 ## 3. Non-functional requirement coverage
 
@@ -152,6 +163,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | NFR-12 | macOS/Windows packaging | electron-builder config | macOS install test; Windows flagged |
 | NFR-13 | English, PHP, 12-hour time | Formatters | UI snapshot tests |
 | NFR-14 | Rotating logs, no secrets | Logger redaction | Log-content test |
+| NFR-15 | Zero-cost update hosting | Public GitHub Releases + built-in Actions token | Local artifact metadata + workflow review |
 
 ## 4. Cross-cutting requirement coverage
 
@@ -174,6 +186,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 |---|---|
 | No hardware integration | `compliance.test.ts` scan for `serialport`, `escpos`, `node-hid`, `usb-detection`, `navigator.serial`, `navigator.usb`, printer enums → no matches; manual audit (constitution Art. 8) |
 | No payment gateway | `compliance.test.ts` scan for `fetch`/`XMLHttpRequest`/`node:http(s)`/`node:net` and provider packages → no matches; dependency allow-list review |
+| Updater network exception | `compliance.test.ts` asserts `electron-updater` is imported only by `main/updater/backend.ts`; ADR-014 scopes the feed to GitHub Releases |
 | No printing | No `window.print` or `webContents.print`; `printToPDF` appears only in `receipt.renderer.ts` and writes a named file (static assertions) |
 | Digital receipts only | Receipt component source + export tests |
 | Locked Sales layout | E2E DOM assertion of three columns at 1180 and 1920; screenshot review |
@@ -196,6 +209,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | M7 | 22 (dashboard + reports) | — | — | |
 | M8 | 25 (users + settings) | — | — | |
 | M9 | all 144 regression | — | — | |
+| M10 | 10 (updates R-12) | 8 | 0 | ADR-014 amendment; AC-UPD-02 and AC-UPD-08 are documented manual checks (packaged startup + CI publish). `typecheck`, `lint`, 305 unit/integration tests, build, 18 E2E tests, and local win/mac artifacts with `latest.yml`/`latest-mac.yml` verified. |
 
 ## 7. M0 infrastructure evidence (no acceptance criteria)
 
