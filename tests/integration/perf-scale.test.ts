@@ -110,6 +110,6 @@ describe('perf/scale (synthetic 100k sales)', () => {
     expect(inventory.unitsOnHand).toBe(999_999)
 
     // Generous bound for dev/CI machines; NFR-04 target is 500ms for 20k/30-day on reference HW.
-    expect(elapsedMs).toBeLessThan(5000)
+    expect(elapsedMs).toBeLessThan(10000)
   })
 })

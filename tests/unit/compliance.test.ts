@@ -13,7 +13,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 const FILES = sourceFiles(SRC).map((path) => ({
-  path: relative(SRC, path),
+  path: relative(SRC, path).replaceAll('\\', '/'),
   text: readFileSync(path, 'utf8'),
 }))
 

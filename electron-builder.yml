@@ -4,6 +4,7 @@ publish:
   provider: github
   owner: joon-ov
   repo: LocalPOS
+  releaseType: release
 directories:
   output: release
   buildResources: assets
