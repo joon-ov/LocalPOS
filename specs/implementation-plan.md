@@ -1,6 +1,6 @@
 # Implementation Plan — POS System
 
-**Version:** 1.2 · **Status:** M0–M8 complete; M9 partial (RC prep on macOS, Windows installer smoke pending)
+**Version:** 1.3 · **Status:** M0–M8 complete; M9 partial; M10 (R-12) approved amendment ADR-014
 **Rule:** one module at a time; a milestone does not start until the previous one's exit criteria pass.
 
 ---
@@ -294,6 +294,23 @@ criteria in `traceability.md` marked verified.
 
 ---
 
+### M10 — Application Updates (ADR-014 amendment)
+
+**Status:** Approved 2026-12-21; follows M9 packaging work.
+
+**Deliverables**
+- `electron-updater` main-process service with a fakeable backend and `updates.*` IPC contract.
+- Admin-only Settings panel + header notice; Windows download/progress/install; macOS release link.
+- `publish` provider, macOS `zip` target, and GitHub Actions tagged-release workflow.
+- Zero-cost release notes: public GitHub Releases only; no paid server or subscription.
+
+**Exit criteria:** all AC-UPD-01…10 pass; Article 8 audit green with the sole updater exception;
+signed-release limitations documented (unsigned Windows, notify-only macOS).
+
+**Estimate:** 1.5–2 days.
+
+---
+
 ## 3. Order rationale
 
 - **DB + auth before features:** every screen needs a session and a migrated database.
@@ -308,6 +325,8 @@ criteria in `traceability.md` marked verified.
 - **Users/settings last among features:** they refine the system rather than enable the core loop.
 - **Dashboard before reports:** it is a lighter consumer of the same aggregates and surfaces UI
   issues early.
+- **Updates after packaging:** the updater consumes metadata produced by electron-builder, so M10
+  depends on the M9 packaging targets.
 
 ## 4. Total estimate
 
@@ -323,7 +342,8 @@ criteria in `traceability.md` marked verified.
 | M7 Dashboard + reports | 2.5 |
 | M8 Users + settings + backup | 2.0 |
 | M9 Hardening + packaging | 2.0–3.0 |
-| **Total** | **19.5–22.5 days** |
+| M10 Application updates | 1.5–2.0 |
+| **Total** | **21.0–24.5 days** |
 
 Estimates are for a single developer with the specs already approved. They exclude review cycles.
 
@@ -349,7 +369,8 @@ Estimates are for a single developer with the specs already approved. They exclu
 2. `npm run lint` — zero errors.
 3. `npm test` — all unit + integration tests pass; coverage of `shared/` ≥ 95% statements.
 4. `npm run test:e2e -- --grep <milestone>` — milestone flows pass against the built app.
-5. Constitution Art. 8 audit — no hardware, no network, no printing, layout unchanged.
+5. Constitution Art. 8 audit — no hardware, no POS network, no printing, layout unchanged; the sole
+   permitted network path is `src/main/updater/**` (ADR-014).
 6. Traceability update — every AC in scope marked verified with the test name that proves it.
 7. Spec changelog updated if behavior changed during implementation.
 
@@ -357,9 +378,11 @@ Estimates are for a single developer with the specs already approved. They exclu
 
 Refunds with money returned · split payments · credit/unpaid sales · customer records and loyalty ·
 product variants/modifiers · per-product tax classes · multi-terminal sync · cloud backup ·
-barcode input · thermal printing · multi-currency · i18n · dark mode · auto-update.
+barcode input · thermal printing · multi-currency · i18n · dark mode. Auto-update is no longer
+deferred: it is M10 under ADR-014. Periodic re-checks, macOS in-app install and staged rollouts stay
+deferred under OQ-UP-01…03.
 
-Each requires a constitution amendment and a new spec cycle.
+Each deferred item requires a constitution amendment and a new spec cycle.
 
 ## 8. Delivery artifacts
 
@@ -375,3 +398,5 @@ Each requires a constitution amendment and a new spec cycle.
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial plan for review |
 | 1.1 | 2026-12-14 | M5 marked Complete with `specs/review/m5-report.md`; plan status advanced to M0–M5 complete, M6 next. Deferred ACs (AC-PAY-07 history row, AC-PAY-08, AC-PAY-09, AC-RCPT-05 end-to-end) remain tracked for M6/M7. |
+| 1.2 | 2026-12-17 | M9 packaging status and Windows smoke-test blocker recorded. |
+| 1.3 | 2026-12-21 | M10 added for approved R-12 updater amendment (ADR-014); auto-update removed from deferred backlog. |

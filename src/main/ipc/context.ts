@@ -14,6 +14,7 @@ import type { SalesCsvExportService } from '../services/sales-export.service'
 import type { SaleService } from '../services/sale.service'
 import type { SessionService } from '../services/session.service'
 import type { SettingsService } from '../services/settings.service'
+import type { UpdateService } from '../services/update.service'
 import type { UserService } from '../services/user.service'
 
 /** Everything a handler may use. Built once at startup. */
@@ -34,6 +35,7 @@ export interface IpcContext {
   receipts: ReceiptExportService
   users: UserService
   backup: BackupService
+  updates: UpdateService
   logger: Logger
   /** Exact URL prefixes accepted as the renderer frame (dev server or file://). */
   trustedOrigins: string[]

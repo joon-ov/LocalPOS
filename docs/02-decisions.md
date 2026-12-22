@@ -135,7 +135,8 @@ Downgrades are not supported; backup-and-restore is the rollback strategy.
 
 ## ADR-012 — No auto-update, no telemetry, no network in v1
 
-**Status:** Proposed
+**Status:** Superseded by ADR-014 (2026-12-21) for the update-check exception. All other clauses
+(telemetry, analytics, remote fonts/CDNs, renderer CSP) remain in force.
 **Context:** Offline requirement and a store's preference for control.
 **Decision:** The app makes zero network requests. No crash reporting or analytics. Updates are
 installed manually by the operator. CSP forbids remote origins.
@@ -156,3 +157,23 @@ successfully; Vitest uses the same API. No native module is installed.
 **Consequences:** Zero native build steps, no `asarUnpack`, deterministic CI. The port keeps a driver
 swap possible. `node:sqlite` has a slightly smaller API surface than `better-sqlite3`, so transaction
 helpers and statement wrappers live in `src/main/db/` rather than a third-party library.
+
+---
+
+## ADR-014 — Scoped GitHub Releases updater (supersedes ADR-012 network clause)
+
+**Status:** Approved 2026-12-21; implemented as module R-12.
+**Context:** The product remains offline for POS operations, but operators need a zero-cost way to
+receive new versions. GitHub Releases is free for the public `joon-ov/LocalPOS` repository and
+`electron-builder` already generates the update metadata consumed by `electron-updater`.
+**Decision:** Add one privileged network path in the main process only. `src/main/updater/**` may
+perform update checks, downloads and one release-page link open against the GitHub Releases feed
+declared in `electron-builder.yml`. Checks run once at packaged startup and on explicit Admin
+action. The renderer keeps its strict CSP and the existing packaged `webRequest` block. Windows
+receives full NSIS auto-update. macOS is notify-only until a paid Developer ID/notarization path is
+approved. No telemetry, analytics, remote assets or other outbound requests are allowed.
+**Consequences:** A narrow, testable exception to Constitution Art. 2.5 and Art. 3.8. The updater
+uses its own Electron session partition, so the packaged renderer's `webRequest` block remains
+effective and does not block the feed. Unsigned Windows builds remain functional but show
+SmartScreen warnings; macOS users open the release page manually. `electron-updater` is the only new
+runtime dependency and is justified here.

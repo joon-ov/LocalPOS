@@ -57,6 +57,38 @@ export interface OnboardingStatus {
   needsSetup: boolean
 }
 
+/** R-12 update state machine (ADR-014). */
+export type UpdateState =
+  | 'unavailable'
+  | 'checking'
+  | 'up-to-date'
+  | 'available'
+  | 'manual'
+  | 'downloading'
+  | 'downloaded'
+  | 'error'
+
+export interface UpdateProgress {
+  percent: number
+  transferred: number
+  total: number
+}
+
+export interface UpdateStatus {
+  state: UpdateState
+  currentVersion: string
+  availableVersion: string | null
+  progress: UpdateProgress | null
+  message: string | null
+  releaseUrl: string
+  canDownload: boolean
+  canInstall: boolean
+  checkedAt: string | null
+}
+
+/** Pushed from main whenever the update state changes. */
+export type UpdateEvent = { type: 'status'; status: UpdateStatus }
+
 export interface SessionUser {
   id: string
   username: string
@@ -568,6 +600,14 @@ export interface PosApi {
   lock(): Promise<Result<OkResult>>
   /** Subscribe to forced session endings. Returns an unsubscribe function. */
   onSessionEvent(handler: (event: SessionEvent) => void): () => void
+
+  updatesStatus(): Promise<Result<UpdateStatus>>
+  updatesCheck(): Promise<Result<UpdateStatus>>
+  updatesDownload(): Promise<Result<UpdateStatus>>
+  updatesInstall(): Promise<Result<OkResult>>
+  updatesOpenRelease(): Promise<Result<OkResult>>
+  /** Subscribe to update status changes. Returns an unsubscribe function. */
+  onUpdateStatus(handler: (event: UpdateEvent) => void): () => void
 
   categoriesList(input: CategoriesListInput): Promise<Result<Category[]>>
   categoriesCreate(input: CategoryCreateInput): Promise<Result<Category>>

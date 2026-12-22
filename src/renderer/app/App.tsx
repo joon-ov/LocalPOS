@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom'
 import { useAppStore } from '../stores/app.store'
 import { useCartStore } from '../stores/cart.store'
 import { landingRoute, useSessionStore } from '../stores/session.store'
+import { useUpdateStore } from '../stores/update.store'
 import { api, isBridgeAvailable } from '../lib/api'
 import { Spinner } from '../components/ui/Spinner'
 import { ToastViewport } from '../components/ui/ToastViewport'
@@ -90,6 +91,13 @@ export function App() {
           ? 'Your account was deactivated. Please contact an administrator.'
           : 'You have been signed out.',
       )
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!isBridgeAvailable()) return
+    return api.onUpdateStatus((event) => {
+      useUpdateStore.getState().setStatus(event.status)
     })
   }, [])
 

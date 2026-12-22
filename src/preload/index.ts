@@ -17,6 +17,8 @@ import type {
   SalesContext,
   Session,
   SessionEvent,
+  UpdateEvent,
+  UpdateStatus,
 } from '../shared/types'
 import type { ReceiptExportResult } from '../shared/receipt'
 import type {
@@ -67,6 +69,18 @@ const api: PosApi = {
     ipcRenderer.on('session.event', listener)
     return () => {
       ipcRenderer.removeListener('session.event', listener)
+    }
+  },
+  updatesStatus: (): Promise<Result<UpdateStatus>> => ipcRenderer.invoke('updates.status'),
+  updatesCheck: (): Promise<Result<UpdateStatus>> => ipcRenderer.invoke('updates.check'),
+  updatesDownload: (): Promise<Result<UpdateStatus>> => ipcRenderer.invoke('updates.download'),
+  updatesInstall: (): Promise<Result<OkResult>> => ipcRenderer.invoke('updates.install'),
+  updatesOpenRelease: (): Promise<Result<OkResult>> => ipcRenderer.invoke('updates.openRelease'),
+  onUpdateStatus: (handler: (event: UpdateEvent) => void): (() => void) => {
+    const listener = (_event: unknown, payload: UpdateEvent): void => handler(payload)
+    ipcRenderer.on('updates.status', listener)
+    return () => {
+      ipcRenderer.removeListener('updates.status', listener)
     }
   },
   categoriesList: (input: CategoriesListInput): Promise<Result<Category[]>> =>

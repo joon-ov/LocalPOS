@@ -13,7 +13,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 const FILES = sourceFiles(SRC).map((path) => ({
-  path: relative(SRC, path),
+  path: relative(SRC, path).replaceAll('\\', '/'),
   text: readFileSync(path, 'utf8'),
 }))
 
@@ -45,12 +45,13 @@ describe('hardware and network prohibition', () => {
     expect(matches(/printToPDF/)).toEqual(['main/services/receipt.renderer.ts'])
   })
 
-  it('makes no network request from any process', () => {
+  it('makes no POS network request and confines the updater to its adapter', () => {
     expect(
       matches(
         /(?<![.\w])fetch\s*\(|XMLHttpRequest|from ['"]node:(http|https|net|dgram|tls)['"]|require\(['"](http|https|net|dgram|tls)['"]\)/,
       ),
     ).toEqual([])
+    expect(matches(/from ['"]electron-updater['"]/)).toEqual(['main/updater/electron.backend.ts'])
   })
 
   it('does not depend on a payment gateway or HTTP client package', () => {

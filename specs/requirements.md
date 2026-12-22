@@ -1,6 +1,6 @@
 # Requirements — POS System
 
-**Version:** 1.0 (proposed) · **Status:** Awaiting approval · **Companion:** `constitution.md`
+**Version:** 1.1 (R-12 amendment approved 2026-12-21) · **Status:** Approved with scoped updater exception · **Companion:** `constitution.md`
 
 ---
 
@@ -181,6 +181,15 @@ module's commitments; the feature spec states the testable detail.
   database location display.
 - About: version, schema version, storage usage.
 
+### R-12 — Application Updates (Admin)
+
+- Packaged startup checks the public GitHub Releases feed once; no other automatic network traffic.
+- Admin-only status, manual check, download, install, and release-page actions over typed IPC.
+- Windows NSIS: download with progress and explicit `Restart to install` confirmation from Settings
+  with an empty cart.
+- macOS: status and release-page link only; no in-app download/install until signing is approved.
+- Dev builds report `unavailable`; no update traffic leaves a development session.
+
 ## 6. Cross-cutting requirements
 
 | # | Requirement |
@@ -214,6 +223,7 @@ module's commitments; the feature spec states the testable detail.
 | NFR-12 | Portability | macOS + Windows packaging; database in `userData` |
 | NFR-13 | Localization | English UI, `PHP` currency, 12-hour time with AM/PM (proposed, OQ-13) |
 | NFR-14 | Logging | Rotating local log, 7 days, no sensitive payloads (no passwords) |
+| NFR-15 | Update hosting cost | Zero paid services: public GitHub Releases + GitHub Actions + open-source updater only |
 
 ## 8. Operational requirements
 
@@ -253,6 +263,9 @@ behavior:
 - **OQ-04** Unpaid/credit sales — proposed out of scope for v1.
 - **OQ-05** Discount approval: cap-only (proposed) vs manager override dialog.
 - **OQ-06** Refunds — proposed out of scope; void only.
+- **OQ-UP-01** Periodic re-check while the app stays open — deferred; v1 checks once at packaged startup and on Admin action.
+- **OQ-UP-02** macOS full in-app install — deferred until an Apple Developer ID/notarization budget is approved.
+- **OQ-UP-03** Staged/forced rollouts — out of scope; every published latest release is offered.
 
 ## 11. Traceability
 
@@ -269,6 +282,7 @@ behavior:
 | Reports & Analytics | R-09 | `features/09-reports-analytics.md` |
 | User Management | R-10 | `features/10-user-management.md` |
 | System Settings | R-11 | `features/11-system-settings.md` |
+| Application Updates | R-12 | `features/12-auto-update.md` |
 
 The full requirement → acceptance-criterion matrix is in `specs/review/traceability.md`.
 
@@ -289,3 +303,4 @@ The full requirement → acceptance-criterion matrix is in `specs/review/traceab
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial requirements set for review |
+| 1.1 | 2026-12-21 | Approved R-12 amendment (ADR-014): zero-cost GitHub Releases updater; Windows auto-update, macOS notify-only; NFR-15 added |

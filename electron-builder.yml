@@ -1,5 +1,10 @@
 appId: com.possystem.app
 productName: POS System
+publish:
+  provider: github
+  owner: joon-ov
+  repo: LocalPOS
+  releaseType: release
 directories:
   output: release
   buildResources: assets
@@ -12,6 +17,10 @@ mac:
   category: public.app-category.business
   target:
     - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
       arch:
         - arm64
         - x64

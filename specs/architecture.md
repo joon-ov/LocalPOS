@@ -1,6 +1,6 @@
 # Architecture — POS System
 
-**Version:** 1.3 · **Status:** Approved (M0–M6 implemented)
+**Version:** 2.0 · **Status:** Approved (M0–M9; R-12 amendment ADR-014)
 **Implements:** `requirements.md` · **Governed by:** `constitution.md`
 
 ---
@@ -46,8 +46,11 @@
 - The **renderer** holds no privileged capability. `nodeIntegration: false`,
   `contextIsolation: true`, `sandbox: true`, `webSecurity: true`.
 - The **preload** exposes exactly one frozen object, `window.pos`, whose functions are one-to-one
-  with the IPC contract in §4. It performs no logic beyond marshalling.
+  with the IPC contract in §4. It performs no logic beyond marshalling. It also forwards the
+  main-pushed `session.event` and `updates.status` events.
 - External navigation, `window.open`, and webviews are denied. A strict CSP forbids remote origins.
+- The packaged renderer's `webRequest` block stays in force. Only `src/main/updater/**` may make an
+  outbound request, and only to the declared GitHub Releases feed (ADR-014).
 
 ## 3. Layer responsibilities
 
@@ -71,6 +74,9 @@ src/main/
     settings.service.ts typed settings with defaults
     backup.service.ts   backup folder / restore with validation
     audit.service.ts    write-only audit trail
+  updater/
+    backend.ts          electron-updater adapter; the only network-capable code (ADR-014)
+    update.service.ts   status machine, Admin-gated check/download/install actions
   repositories/
     *.repo.ts           prepared SQL statements only; no business rules
   db/
@@ -170,6 +176,11 @@ additionally role-checked.
 | `receipt.showInFolder` | path returned by a previous `receipt.export` | `{ ok }` | any; rejects any other path |
 | `backup.create` | — | folder path | Admin |
 | `backup.restore` | folder path | `{ ok, restartRequired }` | Admin |
+| `updates.status` | — | current `UpdateStatus` snapshot | Admin |
+| `updates.check` | — | `UpdateStatus` after check | Admin |
+| `updates.download` | — | `UpdateStatus` after download starts/completes | Admin |
+| `updates.install` | — | `{ ok }`; closes and relaunches the app | Admin |
+| `updates.openRelease` | — | `{ ok }`; opens the GitHub release page in the browser | Admin |
 
 ### 4.3 Guard pipeline
 
@@ -207,6 +218,9 @@ ipcMain.handle(channel, async (event, rawInput) => {
 9. Archived products cannot be sold. If a cart contains a product archived or repriced since it was
    added, finalize fails with `CART_STALE` and names the affected items.
 10. All sensitive actions append an audit row in the same transaction.
+11. Update checks/download/install are Admin-only. Install is accepted only after an explicit
+    confirmation from Settings while the cart is empty; main re-checks the role and downloaded state.
+    macOS exposes status only and opens the release page instead of downloading/installing.
 
 ## 6. Money and pricing (canonical)
 
@@ -388,10 +402,13 @@ save dialog with a deterministic directory so exports can be asserted on disk.
 
 - `npm run dev` → electron-vite dev (main hot reload, renderer HMR).
 - `npm run build` → typecheck + bundle main/preload/renderer.
-- `npm run dist` → electron-builder: `dmg` (macOS arm64/x64), `nsis` (Windows x64).
+- `npm run dist` → electron-builder: `dmg` + `zip` (macOS arm64/x64), `nsis` (Windows x64).
+- `npm run publish` → electron-builder `--publish always` with `GH_TOKEN`, used by the release workflow.
 - `asar: true`; no native addons are bundled (SQLite is built into Electron's Node runtime).
-- `postinstall: electron-builder install-app-deps` rebuilds the native module for Electron's ABI.
-- No auto-update, no code signing in v1 (signing noted as OQ-11 for Windows distribution).
+- Publish provider: GitHub Releases (`joon-ov/LocalPOS`); update metadata (`latest.yml`,
+  `latest-mac.yml`) and blockmaps ship with each release.
+- No code signing in v1. Windows NSIS works unsigned with SmartScreen warnings; macOS update is
+  notify-only until a paid Developer ID/notarization path is approved (ADR-014).
 
 ## 16. Deferred architecture (documented, not built)
 
@@ -406,3 +423,4 @@ wedge, thermal printing, cloud backup. None may be added without a constitution 
 | 1.1 | 2026-12-10 | M2 implementation sync: `images.pickAndImport` result shape; `products.list` `includeArchived`; images re-encoded to WebP with stored longest side ≤ 2000 px and served via `pos-image://`; test-only environment overrides documented |
 | 1.2 | 2026-12-14 | M5 implementation sync: `receipt.showInFolder` channel and scoped `receipt.export` result; Cashier own/current-day scope for `sales.get`; §12 documents the shared `ReceiptDocument`, hidden `export.html` window, PDF page sizing and 2× PNG capture; `POS_E2E_RECEIPT_DIR` added; status advanced to M0–M5 |
 | 1.3 | 2026-12-15 | M6 implementation sync: `sales.list`/`sales.cashiers`/`sales.void`/`sales.exportCsv` channels; Cashier list/detail/export scoped to own current local day; void is Manager/Admin, typed `VOID`, atomic stock return + audit; CSV export uses save dialog and exported-path allowlist; status advanced to M0–M6 |
+| 2.0 | 2026-12-21 | ADR-014 amendment: scoped GitHub Releases updater; `src/main/updater/**` is the sole network path; `updates.*` IPC channels and pushed status event; Windows NSIS full auto-update, macOS notify-only; GitHub Actions tagged release publishing |

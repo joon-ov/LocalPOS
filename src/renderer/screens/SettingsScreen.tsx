@@ -5,6 +5,7 @@ import { api, ApiError } from '../lib/api'
 import { useToastStore } from '../stores/toast.store'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { UpdatePanel } from '../components/UpdatePanel'
 import { Field, inputClasses, selectClasses, textareaClasses } from '../components/ui/Field'
 import { Modal } from '../components/ui/Modal'
 
@@ -357,6 +358,8 @@ export function SettingsScreen() {
           <Button variant="secondary" onClick={() => void loadDiagnostics()} disabled={busyAction === 'diagnostics'}>{busyAction === 'diagnostics' ? 'Loading...' : 'Diagnostics'}</Button>
         </div>
       </section>
+
+      <UpdatePanel />
 
       <ConfirmDialog
         open={restoreConfirmOpen}

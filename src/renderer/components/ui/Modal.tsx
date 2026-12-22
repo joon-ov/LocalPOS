@@ -42,7 +42,9 @@ export function Modal({
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   // Focus the first control only when the dialog opens. Do not re-run on every
   // parent render (inline onClose handlers change identity on each render),

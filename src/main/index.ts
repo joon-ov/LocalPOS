@@ -27,8 +27,10 @@ import { ImageService } from './services/image.service'
 import { ChromiumImageTranscoder } from './services/image.transcoder'
 import { UserService } from './services/user.service'
 import { BackupService } from './services/backup.service'
+import { UpdateService } from './services/update.service'
+import { createElectronUpdaterBackend } from './updater/electron.backend'
 import { APP_NAME, DB_FILE_NAME } from '../shared/constants'
-import type { SessionEvent } from '../shared/types'
+import type { SessionEvent, UpdateStatus } from '../shared/types'
 
 const isDev = !app.isPackaged
 const rendererDevUrl = process.env.ELECTRON_RENDERER_URL
@@ -51,6 +53,7 @@ let mainWindow: BrowserWindow | null = null
 let database: DatabasePort | null = null
 let sessions: SessionService | null = null
 let transcoder: ChromiumImageTranscoder | null = null
+let updatesService: UpdateService | null = null
 let logger: Logger = createLogger(null, { console: isDev })
 
 app.setName(APP_NAME)
@@ -224,6 +227,12 @@ function broadcastSessionEvent(event: SessionEvent): void {
   logger.info('session.event', { type: event.type, reason: event.reason })
 }
 
+/** Push update state changes to the authenticated renderer (R-12). */
+function broadcastUpdateStatus(status: UpdateStatus): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.webContents.send('updates.status', { type: 'status', status })
+}
+
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
@@ -375,6 +384,14 @@ if (!gotLock) {
       },
     })
 
+    const updates = new UpdateService(createElectronUpdaterBackend(logger), logger, {
+      currentVersion: app.getVersion(),
+      isPackaged: app.isPackaged,
+      platform: process.platform,
+    })
+    updatesService = updates
+    updates.onChange(broadcastUpdateStatus)
+
     const pickLogo = async () => {
       const options = {
         title: 'Select store logo',
@@ -471,6 +488,7 @@ if (!gotLock) {
       receipts,
       users,
       backup,
+      updates,
       logger,
       trustedOrigins: trustedOrigins(),
       appVersion: app.getVersion(),
@@ -487,6 +505,9 @@ if (!gotLock) {
     buildMenu()
     createWindow()
     sessions.startIdleTimer()
+
+    // ADR-014: exactly one automatic check, packaged builds only. Never block startup on it.
+    if (app.isPackaged) void updates.check().catch(() => {})
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -506,6 +527,8 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   sessions?.stopIdleTimer()
+  updatesService?.dispose()
+  updatesService = null
   transcoder?.dispose()
   transcoder = null
   try {

@@ -1,7 +1,7 @@
 # Constitution — POS System
 
-**Version:** 1.0 (proposed)
-**Status:** Awaiting Phase 3 approval
+**Version:** 2.0 (approved amendment 2026-12-21)
+**Status:** Approved amendment — offline POS with one scoped updater exception (ADR-014)
 **Authority:** This document outranks every other document in the repository. Where any spec,
 plan, or line of code conflicts with it, this document wins and the conflict must be resolved before
 merge.
@@ -39,8 +39,12 @@ Any reference number is typed by the cashier and is informational.
 sale data. Optional document export (PDF/PNG) writes a file; it must never invoke a print dialog,
 printer driver, or spooler.
 
-**2.5 Offline by default.** Zero network requests at runtime. No telemetry, no analytics, no
-auto-update, no remote fonts or CDNs. All assets ship with the app.
+**2.5 Offline for POS operations; one updater exception.** Zero network requests during sales,
+inventory, authentication, reports, backup, or any other POS workflow. No telemetry, no analytics,
+no remote fonts or CDNs. All assets ship with the app. The only permitted outbound traffic is the
+update check/download implemented by `src/main/updater/**` against the GitHub Releases feed declared
+in `electron-builder.yml`. It runs once at packaged startup and only on explicit Admin action after
+that; the renderer session remains network-blocked.
 
 **2.6 Single workstation.** One database file, one running instance, one active session at a time.
 Multi-terminal synchronization is out of scope.
@@ -72,7 +76,9 @@ manage users and system settings. The UI hides what a role cannot do, and **the 
 re-checks permission** — hiding a button is not authorization.
 
 **3.8 Least dependency.** A new runtime dependency requires justification in
-`docs/01-technology-stack.md`. No library may perform network I/O or device access.
+`docs/01-technology-stack.md`. No library may perform network I/O or device access, except the
+approved updater dependency confined to `src/main/updater/**` and used only for the Article 2.5
+exception.
 
 **3.9 Legibility first.** The POS screen is used under time pressure: large tap/click targets
 (≥ 40 px), high contrast, unambiguous totals, and no destructive action without confirmation.
@@ -136,7 +142,8 @@ A feature is complete only when **all** of the following hold:
 2. Input validation is enforced in **both** renderer and main process.
 3. Every specified error path produces the specified message and leaves data consistent.
 4. Database writes are transactional where the spec requires atomicity.
-5. No hardware integration, network call, or dependency outside the approved stack was introduced.
+5. No hardware integration, POS network call, or dependency outside the approved stack was
+   introduced; the only network path is the Article 2.5 updater exception.
 6. The UI matches `specs/ui-design.md` tokens and layout, including empty, loading and error states.
 7. `npm run typecheck`, `npm run lint`, `npm test` pass; relevant E2E tests pass.
 8. The feature spec is updated if approved behavior changed, and its changelog records it.
@@ -154,9 +161,11 @@ A feature is complete only when **all** of the following hold:
 
 ## Article 8 — Compliance audit (run at the end of every milestone)
 
-- [ ] No new dependency performs network I/O or device access.
+- [ ] No new dependency performs network I/O or device access, except the approved updater backend
+  under `src/main/updater/**`.
 - [ ] No code path opens a printer, scanner, drawer, or payment gateway.
-- [ ] No `fetch`, `axios`, `net`, `dgram`, `serialport`, or remote URL in renderer or main.
+- [ ] No `fetch`, `axios`, `net`, `dgram`, `serialport`, or remote URL in renderer or main, except
+  the scoped updater backend in `src/main/updater/**` (ADR-014).
 - [ ] Payment methods are recorded, never processed.
 - [ ] Receipts render from stored snapshots; export never prints.
 - [ ] Sales cannot be edited or deleted; voids are attributed and restore stock.
@@ -168,3 +177,10 @@ A feature is complete only when **all** of the following hold:
 
 Amendments require: a written proposal, the affected articles and features, the impact on existing
 data, and reviewer approval. Until approved, the current text governs.
+
+## 10. Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 2026-12-09 | Initial constitution for Phase 3 review. |
+| 2.0 | 2026-12-21 | Approved amendment: Article 2.5 gains a scoped GitHub Releases updater exception; ADR-012 superseded by ADR-014; new module R-12. No change to the Sales layout or permission matrix. |

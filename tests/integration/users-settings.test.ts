@@ -168,6 +168,7 @@ describe('M8 settings and backup', () => {
 
     // restore works (uses the still-open db handle until closeDb called)
     // Need a fresh db for restore because createBackup used realDb
+    if (!closed) { realDb.close(); closed = true }
     const realDb2 = openDatabase(dbPath)
     const backup2 = new BackupService({
       db: realDb2,
