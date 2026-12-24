@@ -1,6 +1,6 @@
 # UI Design — POS System
 
-**Version:** 1.3 · **Status:** Approved (Sales layout locked; receipt panel actions M5; update UI M10; store logo display 2026-12-23) · **Governed by:** `constitution.md` Art. 2.1, 3.9
+**Version:** 1.4 · **Status:** Approved (Sales layout locked; receipt panel actions M5; update UI M10; store logo display 2026-12-23; export zoom isolation 2026-12-24) · **Governed by:** `constitution.md` Art. 2.1, 3.9
 **Locked:** The Sales screen layout in §6 is approved and may not be replaced. Changes require a major spec revision.
 
 ---
@@ -106,9 +106,10 @@ except a 1 s skeleton shimmer on loading states.
   (`role="img"`, `aria-label="Default POS logo"`) when none is uploaded; saving Settings refreshes
   it immediately.
 - Content area: `canvas` background, 20 px padding, max width none; screens fill the window.
-- Window: 1440×900 default, minimum **1180×720**. Below the minimum the app shows a centered
-  overlay: *"This screen needs at least 1180 × 720. Please enlarge the window."* — it does not
-  reflow into a different layout.
+- Window: 1440×900 default, minimum **1180×720**, zoom fixed at 100% (export zoom is isolated in
+  a hidden in-memory session). Below the minimum the app shows a centered overlay: *"This screen
+  needs at least 1180 × 720. Please enlarge the window."* — it does not reflow into a different
+  layout.
 
 ## 4. Component library (built in-house, no UI kit)
 
@@ -414,3 +415,4 @@ Each panel has its own Save with dirty-state indication and a sticky footer on l
 | 1.1 | 2026-12-14 | M5 sync: status lives inside the receipt document (panel header is title-only); **Save PDF**/**Save PNG** actions below the post-sale receipt with a "Show in folder" toast; success dialog keeps New Sale/Close until **View Receipt** arrives in M6. Locked three-column layout unchanged. |
 | 1.2 | 2026-12-21 | M10 sync: Admin-only update badge and Settings section added; Sales layout unchanged. |
 | 1.3 | 2026-12-23 | Store logo display sync: shared `StoreLogo` with default `₱` mark in top bar, receipt header and Settings preview; export window waits for images before capture. Locked three-column Sales layout unchanged. |
+| 1.4 | 2026-12-24 | Export zoom isolation: main window zoom is fixed at 100% and hidden receipt export runs in an isolated session; corrupted persisted zoom levels are reset on startup. Locked three-column Sales layout unchanged. |

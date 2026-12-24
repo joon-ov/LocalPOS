@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, Menu, protocol, session, shell } from 'electron'
-import type { MenuItemConstructorOptions } from 'electron'
+import type { MenuItemConstructorOptions, Session } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -177,7 +177,14 @@ function createWindow(): void {
     },
   })
 
-  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.once('ready-to-show', () => {
+    const contents = mainWindow?.webContents
+    // Recover installs that persisted a zoom level from an earlier PNG export.
+    if (mainWindow && contents && !mainWindow.isDestroyed() && contents.getZoomFactor() !== 1) {
+      contents.setZoomFactor(1)
+    }
+    mainWindow?.show()
+  })
   mainWindow.on('closed', () => {
     mainWindow = null
   })
@@ -202,22 +209,47 @@ function createWindow(): void {
   }
 }
 
-function configureSession(): void {
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
+function configureSession(target: Session): void {
+  target.setPermissionRequestHandler((_contents, _permission, callback) => {
     callback(false)
   })
-  session.defaultSession.setPermissionCheckHandler(() => false)
+  target.setPermissionCheckHandler(() => false)
 
   // The shipped app is offline by design (ADR-012): no HTTP(S)/WebSocket request
   // can leave the process. In development the Vite server is still reachable.
   if (app.isPackaged) {
-    session.defaultSession.webRequest.onBeforeRequest(
+    target.webRequest.onBeforeRequest(
       { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
       (_details, callback) => {
         callback({ cancel: true })
       },
     )
   }
+}
+
+/** Registers the privileged image scheme handler for a given session. */
+function registerImageProtocol(target: Session, images: ImageService): void {
+  target.protocol.handle(IMAGE_SCHEME, (request) => {
+    let url: URL
+    try {
+      url = new URL(request.url)
+    } catch {
+      return new Response('Not found', { status: 404 })
+    }
+    const name = decodeURIComponent(url.pathname.replace(/^\//, ''))
+    const file = images.resolveForProtocol(url.hostname, name)
+    if (!file) return new Response('Not found', { status: 404 })
+    try {
+      return new Response(readFileSync(file), {
+        headers: {
+          'Content-Type': 'image/webp',
+          'Cache-Control': 'no-store',
+        },
+      })
+    } catch {
+      return new Response('Not found', { status: 404 })
+    }
+  })
 }
 
 /** Push a forced session ending to the renderer (idle lock, logout elsewhere). */
@@ -270,7 +302,11 @@ if (!gotLock) {
     }
 
     database = opened.db
-    configureSession()
+    // Hidden receipt export uses its own in-memory session: its 2× PNG zoom
+    // lives only there and never writes a per-host zoom level to Preferences.
+    const exportSession = session.fromPartition('receipt-export')
+    configureSession(session.defaultSession)
+    configureSession(exportSession)
 
     const audit = new AuditService(opened.db)
     sessions = new SessionService(opened.settings, (event) => broadcastSessionEvent(event))
@@ -330,6 +366,7 @@ if (!gotLock) {
       renderer: new ChromiumReceiptRenderer({
         devUrl: rendererDevUrl ?? null,
         filePath: join(__dirname, '../renderer/export.html'),
+        session: exportSession,
       }),
       chooseSavePath: async (defaultName, format) => {
         if (receiptDirOverride && receiptDirOverride.trim() !== '') {
@@ -454,27 +491,8 @@ if (!gotLock) {
       return result.canceled || !result.filePaths[0] ? null : result.filePaths[0]
     }
 
-    protocol.handle(IMAGE_SCHEME, (request) => {
-      let url: URL
-      try {
-        url = new URL(request.url)
-      } catch {
-        return new Response('Not found', { status: 404 })
-      }
-      const name = decodeURIComponent(url.pathname.replace(/^\//, ''))
-      const file = images.resolveForProtocol(url.hostname, name)
-      if (!file) return new Response('Not found', { status: 404 })
-      try {
-        return new Response(readFileSync(file), {
-          headers: {
-            'Content-Type': 'image/webp',
-            'Cache-Control': 'no-store',
-          },
-        })
-      } catch {
-        return new Response('Not found', { status: 404 })
-      }
-    })
+    registerImageProtocol(session.defaultSession, images)
+    registerImageProtocol(exportSession, images)
 
     const context: IpcContext = {
       db: opened.db,

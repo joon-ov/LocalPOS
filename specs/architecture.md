@@ -1,6 +1,6 @@
 # Architecture — POS System
 
-**Version:** 2.1 · **Status:** Approved (M0–M9; R-12 amendment ADR-014; logo display amendment 2026-12-23)
+**Version:** 2.2 · **Status:** Approved (M0–M9; R-12 amendment ADR-014; logo display and export zoom isolation amendment 2026-12-24)
 **Implements:** `requirements.md` · **Governed by:** `constitution.md`
 
 ---
@@ -353,8 +353,12 @@ Store logo validation: same content/magic-byte checks, ≤ 2 MB, ≤ 4000 px per
 single `images/branding/logo.webp` with an atomic replace; removal deletes that file. The database
 stores only relative paths; the renderer loads them through the privileged
 `pos-image://product|thumb/<uuid>.webp` and `pos-image://branding/logo.webp` schemes, never a
-filesystem path or remote URL. The `pos-image://` handler is registered on the default session so
-the hidden receipt export window can load the same logo.
+filesystem path or remote URL. The `pos-image://` handler is registered on both the default session and the hidden export
+window's isolated in-memory `receipt-export` session (`session.fromPartition('receipt-export')`)
+so the export window can load the same logo. The export session receives the same offline
+request block and permission handlers as the default session, and keeps its 2× PNG zoom out of
+the default session's persisted `per_host_zoom_levels`. On startup the main window resets its zoom
+factor to 1 if a previous install left a persisted non-1 zoom level.
 
 ## 12. Receipt rendering
 
@@ -370,8 +374,10 @@ the hidden receipt export window can load the same logo.
 - **PDF**: the window is sized to the measured CSS height at 380 px wide and Chromium's
   `webContents.printToPDF` is used purely as a document converter (page size in inches, zero
   margins). No printer is enumerated or invoked and no print dialog is shown.
-- **PNG**: the same window is zoomed 2×, resized to 760 DIP, re-measured and captured with
-  `webContents.capturePage`, producing a 760 px-wide image.
+- **PNG**: the same window (in the isolated `receipt-export` session) is zoomed 2×, resized to
+  760 DIP, re-measured and captured with `webContents.capturePage`, producing a 760 px-wide image.
+  The zoom factor applies only to that in-memory session, so the main window is never zoomed and
+  no zoom level is persisted across restarts.
 - The target path always comes from the native save dialog. The renderer never supplies a path, and
   "Show in folder" only accepts a path the export service just wrote.
 
@@ -431,3 +437,4 @@ wedge, thermal printing, cloud backup. None may be added without a constitution 
 | 1.3 | 2026-12-15 | M6 implementation sync: `sales.list`/`sales.cashiers`/`sales.void`/`sales.exportCsv` channels; Cashier list/detail/export scoped to own current local day; void is Manager/Admin, typed `VOID`, atomic stock return + audit; CSV export uses save dialog and exported-path allowlist; status advanced to M0–M6 |
 | 2.0 | 2026-12-21 | ADR-014 amendment: scoped GitHub Releases updater; `src/main/updater/**` is the sole network path; `updates.*` IPC channels and pushed status event; Windows NSIS full auto-update, macOS notify-only; GitHub Actions tagged release publishing |
 | 2.1 | 2026-12-23 | Logo display sync: dedicated `images/branding/logo.webp` served via `pos-image://branding/logo.webp`; `settings.pickLogo` and `app.info.storeLogoPath` contracts; logo validation and cleanup on removal; `POS_E2E_LOGO_PATH` documented |
+| 2.2 | 2026-12-24 | Export zoom isolation: hidden receipt window uses an isolated in-memory `receipt-export` session with its own `pos-image://` handler and offline rules; main window resets persisted non-1 zoom on startup |

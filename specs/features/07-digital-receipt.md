@@ -1,6 +1,6 @@
 # Feature 07 — Digital Receipt
 
-**Module:** R-07 · **Version:** 1.2 (approved) · **Status:** Implemented (M5; history retrieval in M6; logo display synced 2026-12-23)
+**Module:** R-07 · **Version:** 1.3 (approved) · **Status:** Implemented (M5; history retrieval in M6; logo display synced 2026-12-23; export zoom isolation 2026-12-24)
 **Depends on:** sales, payment, settings, products · **Related:** `ui-design.md §6.5`, `architecture.md §12`
 **Constitution:** Art. 2.4 — receipts are digital only; no printer may be invoked.
 
@@ -60,6 +60,7 @@ Export permission follows view permission. A receipt that cannot be viewed canno
 | FR-RCPT-15 | The receipt header renders the managed store logo (`images/branding/logo.webp`). If the logo is missing or unreadable, it falls back to the default `₱` POS brand tile alongside the typographic store name, with no broken-image marker (OQ-41). |
 | FR-RCPT-16 | Settings that are blank (address, contact, TIN, footer) are omitted with no empty rows or separators. |
 | FR-RCPT-17 | The same React component renders draft, final and export, so the three cannot diverge. |
+| FR-RCPT-18 | Export zoom is confined to the hidden export window's isolated in-memory session; saving a PDF or PNG never changes the main window's zoom level, shows the minimum-size overlay, or persists a zoom level across restarts. Existing installs with a persisted non-1 zoom level are reset on startup. |
 
 ## 5. User interactions
 
@@ -160,6 +161,7 @@ Export writes a file and returns `{ path }`.
 | AC-RCPT-10 | Blank store fields produce no empty rows; a missing/unreadable logo produces the default `₱` POS mark beside a clean typographic store name. |
 | AC-RCPT-11 | The receipt is legible at the 360 px column width with no horizontal scrolling. |
 | AC-RCPT-12 | No network request is made to render, retrieve or export a receipt. |
+| AC-RCPT-13 | Saving a PDF or PNG leaves the main window at 100% zoom with no minimum-size overlay, both immediately and after restart; an install with a persisted 2× zoom recovers on startup. |
 
 ## 11. Out of scope
 
@@ -184,7 +186,9 @@ statements of account.
   scoping; export path restriction; extension normalization; show-in-folder allowlist
   (`tests/integration/sales.test.ts`, `tests/integration/receipt.test.ts`).
 - E2E: a sale per payment method exports real PDF/PNG files (signature and 760 px PNG width
-  checked); a 20-line receipt scrolls while totals stay pinned (`tests/e2e/receipt.spec.ts`).
+  checked); a 20-line receipt scrolls while totals stay pinned; PNG/PDF export leaves main-window
+  zoom and persisted preferences unchanged; recovery from a persisted 2× zoom
+  (`tests/e2e/receipt.spec.ts`).
 
 ## 14. Changelog
 
@@ -193,3 +197,4 @@ statements of account.
 | 1.0 | 2026-12-09 | Initial specification; digital-only receipt |
 | 1.1 | 2026-12-14 | Approved and implemented in M5. OQ-25/26/27 resolved. Export IPC is strict (no renderer path); "Show in folder" limited to exported paths. Save actions are **Save PDF**/**Save PNG** on the right-column receipt panel; the success dialog keeps New Sale/Close because "View Receipt" is deferred to M6. AC-RCPT-05's end-to-end verification deferred to M6 with the void flow. |
 | 1.2 | 2026-12-23 | Logo display sync: `ReceiptStore.logoPath` replaces the deferred `logoDataUrl: null`; missing/unreadable logo falls back to the default `₱` POS mark (OQ-41); export window waits for images before capture. |
+| 1.3 | 2026-12-24 | Export zoom isolation (FR-RCPT-18, AC-RCPT-13): hidden export window uses a dedicated in-memory session with its own `pos-image://` handler and offline rules so 2× PNG zoom never affects or persists on the main window; startup resets an existing persisted non-1 zoom. |

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+- Saving a receipt as PNG (or PDF) no longer zooms the main window or triggers the
+  "This screen needs at least 1180 × 720" overlay, including after a restart. The hidden export
+  window now uses an isolated in-memory session for its 2× zoom, and existing installs with a
+  persisted zoom level are reset on startup.
+
 ### Added
 - Store logo display in the app top bar, receipt header and Settings preview, with the existing `₱`
   POS brand tile as the default mark (OQ-41). Removing a custom logo deletes the file and restores

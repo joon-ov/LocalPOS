@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { Server } from 'node:http'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { DEFAULT_SETUP, completeSetup, launchApp, signIn, tempDbPath } from './helpers'
@@ -263,5 +265,160 @@ test('exports a PNG receipt containing the uploaded store logo', async () => {
     expect(magentaPixels).toBeGreaterThan(1_000)
   } finally {
     await app.close()
+  }
+})
+
+const DEV_MIME: Record<string, string> = {
+  '.html': 'text/html',
+  '.js': 'application/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+}
+
+/** Serves the built renderer over loopback to mirror the shared dev-server origin. */
+async function startLoopbackRenderer(port: number): Promise<Server> {
+  const root = join(process.cwd(), 'out/renderer')
+  const server = createServer((req, res) => {
+    const urlPath = ((req.url ?? '/').split('?')[0] ?? '/').split('#')[0] ?? '/'
+    const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\//, '')
+    try {
+      const ext = rel.slice(rel.lastIndexOf('.'))
+      res.writeHead(200, { 'Content-Type': DEV_MIME[ext] ?? 'application/octet-stream' })
+      res.end(readFileSync(join(root, rel)))
+    } catch {
+      res.writeHead(404)
+      res.end('not found')
+    }
+  })
+  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
+  return server
+}
+
+async function windowMetrics(page: Page) {
+  const size = await page.evaluate(() => {
+    const win = globalThis as unknown as {
+      innerWidth: number
+      innerHeight: number
+      devicePixelRatio: number
+    }
+    return {
+      innerWidth: win.innerWidth,
+      innerHeight: win.innerHeight,
+      devicePixelRatio: win.devicePixelRatio,
+    }
+  })
+  const overlay = (await page.getByRole('alertdialog', { name: 'Window too small' }).count()) > 0
+  return { ...size, overlay }
+}
+
+/**
+ * PNG export sets 2× zoom on the hidden export window. It must use an isolated
+ * in-memory session so the main window never zooms in, shows the min-size
+ * overlay, or persists a zoom level that survives a restart.
+ */
+test('PNG export does not zoom the main window or persist a zoom level', async () => {
+  test.setTimeout(180_000)
+  const port = 5181
+  const origin = `http://127.0.0.1:${port}`
+  const server = await startLoopbackRenderer(port)
+  const dbPath = tempDbPath()
+  const userData = join(dirname(dbPath), 'user-data')
+  const receiptDir = join(dirname(dbPath), 'receipts')
+  const env = {
+    POS_E2E_RECEIPT_DIR: receiptDir,
+    ELECTRON_RENDERER_URL: origin,
+  }
+
+  try {
+    const { app, window } = await launchApp(dbPath, env)
+    try {
+      await completeSetup(window)
+      await openProducts(window)
+      await createProduct(window)
+      await window.getByRole('link', { name: 'Sales' }).click()
+      const products = window.getByRole('region', { name: 'Products' })
+      const receipt = window.getByRole('region', { name: 'Receipt preview' })
+      await products.getByRole('button', { name: 'Add Iced Latte' }).click()
+      await window.getByLabel('Cash tendered').fill('200')
+      await window.getByRole('button', { name: 'Complete Sale · ₱112.00' }).click()
+      await window.getByRole('dialog').getByRole('button', { name: 'New Sale' }).click()
+
+      const before = await windowMetrics(window)
+      expect(before.innerWidth).toBeGreaterThanOrEqual(1180)
+      expect(before.overlay).toBe(false)
+
+      await receipt.getByRole('button', { name: 'Save PDF' }).click()
+      await expect(window.getByText(/Saved .*\.pdf/)).toBeVisible()
+      await receipt.getByRole('button', { name: 'Save PNG' }).click()
+      await expect(window.getByText(/Saved .*\.png/)).toBeVisible()
+
+      const after = await windowMetrics(window)
+      expect(after).toEqual(before)
+      expect(after.overlay).toBe(false)
+
+      const prefsPath = join(userData, 'Preferences')
+      const prefs = existsSync(prefsPath) ? JSON.parse(readFileSync(prefsPath, 'utf8')) : {}
+      const zoomLevels = prefs?.partition?.per_host_zoom_levels ?? {}
+      expect(JSON.stringify(zoomLevels)).not.toContain('127.0.0.1')
+    } finally {
+      await app.close()
+    }
+
+    // Restart with the same userData: the layout is still normal.
+    const relaunched = await launchApp(dbPath, env)
+    try {
+      await signIn(relaunched.window, DEFAULT_SETUP.username, DEFAULT_SETUP.password)
+      const metrics = await windowMetrics(relaunched.window)
+      expect(metrics.innerWidth).toBeGreaterThanOrEqual(1180)
+      expect(metrics.innerHeight).toBeGreaterThanOrEqual(720)
+      expect(metrics.overlay).toBe(false)
+    } finally {
+      await relaunched.app.close()
+    }
+  } finally {
+    server.close()
+  }
+})
+
+/** Existing installs with a bad persisted zoom level recover on startup. */
+test('recovers an install that already persisted a 2x zoom level', async () => {
+  test.setTimeout(120_000)
+  const port = 5182
+  const origin = `http://127.0.0.1:${port}`
+  const server = await startLoopbackRenderer(port)
+  const dbPath = tempDbPath()
+  const env = { ELECTRON_RENDERER_URL: origin }
+
+  try {
+    // Simulate an install affected by the old shared-session PNG export.
+    const affected = await launchApp(dbPath, env)
+    try {
+      await completeSetup(affected.window)
+      await affected.app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.webContents.setZoomFactor(2)
+      })
+    } finally {
+      await affected.app.close()
+    }
+    const prefs = JSON.parse(readFileSync(join(dirname(dbPath), 'user-data', 'Preferences'), 'utf8'))
+    expect(JSON.stringify(prefs?.partition?.per_host_zoom_levels ?? {})).toContain('3.8017840169239308')
+
+    const { app, window } = await launchApp(dbPath, env)
+    try {
+      await signIn(window, DEFAULT_SETUP.username, DEFAULT_SETUP.password)
+      const zoomFactor = await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0]?.webContents.getZoomFactor(),
+      )
+      expect(zoomFactor).toBe(1)
+      const metrics = await windowMetrics(window)
+      expect(metrics.innerWidth).toBeGreaterThanOrEqual(1180)
+      expect(metrics.innerHeight).toBeGreaterThanOrEqual(720)
+      expect(metrics.overlay).toBe(false)
+    } finally {
+      await app.close()
+    }
+  } finally {
+    server.close()
   }
 })

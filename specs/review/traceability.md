@@ -119,6 +119,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-RCPT-10 | Blank store fields leave no empty rows; missing logo is clean | `receipt.test.ts` draft store projection; `ReceiptDocument` conditional rows; `sales.spec.ts` header rendering | U/E/Manual | Pass |
 | AC-RCPT-11 | Legible at 360 px, no horizontal scroll | `sales.spec.ts` `expectLockedColumns` 360 px receipt column; `ReceiptDocument` max width 320 px | E | Pass |
 | AC-RCPT-12 | No network request to render, retrieve or export | `compliance.test.ts` network scan; receipt data comes from the same-process SQLite read | U/M | Pass |
+| AC-RCPT-13 | PNG/PDF export does not zoom the main window or persist zoom; bad persisted zoom recovers | `receipt.spec.ts` "PNG export does not zoom the main window or persist a zoom level" and "recovers an install that already persisted a 2x zoom level" | E | Pass |
 | AC-HIST-04 | Cashier scoping cannot be bypassed | `sales.test.ts` "scopes a cashier to own sales on the current local day"; IPC guard + `canViewReceipt` current-day check for detail/export. | I | Pass |
 | AC-HIST-01/02/03 | List filter, open detail, read-only | `sales.test.ts` list filters/pagination; `history.spec.ts` opens detail and shows receipt/items. | I/E | Pass |
 | AC-HIST-07/08/09/10/11 | Void requires reason+confirmation, restores once, idempotent, audited, stock unchanged on failed void | `sales.test.ts` void success/restores/second-void rejection; `history.spec.ts` manager void flow; audit row asserted. | I/E | Pass |
