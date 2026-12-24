@@ -134,6 +134,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-USER-04/05 | Self and last Admin protected | `users.self-protection`, `users.last-admin-guard` | I | Spec |
 | AC-SET-03 | Tax changes never rewrite sales | `settings.tax-does-not-rewrite-sales` | I | Spec |
 | AC-SET-07/08 | Backup integrity and restore | `settings.backup-manifest-checksum`, `settings.restore-round-trip` | I/E | Spec |
+| AC-SET-14 | Logo display in Settings preview, app top bar and receipt header; removal restores default `₱` mark | `settings-users.spec.ts` "admin uploads, displays, persists and removes a store logo" | E | Pass |
 | AC-UPD-01 | Dev builds make no update request; state `unavailable` | `update.test.ts` “reports unavailable and performs no request in development” | U | Pass |
 | AC-UPD-02 | One packaged startup check | `main/index.ts` guards `app.isPackaged` before `updates.check()`; release artifacts built locally | M | Manual (packaged runtime not exercised) |
 | AC-UPD-03 | Unauthenticated/Cashier/Manager rejected | `update.test.ts` “applies the Admin-only channel policy”; `registerUpdatesIpc` uses `roles: ['ADMIN']` | U | Pass |

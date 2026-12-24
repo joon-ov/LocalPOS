@@ -34,11 +34,11 @@
 ## C. First-run / Auth (clean profile)
 
 - [ ] App opens to first-run setup wizard.
-- [ ] Complete setup (store name + admin account).
-- [ ] Lands on Dashboard.
-- [ ] Quit and relaunch: login screen appears.
-- [ ] Sign in works.
-- [ ] Wrong password shows clear error; no crash.
+- [x] Complete setup (store name + admin account).
+- [x] Lands on Dashboard.
+- [x] Quit and relaunch: login screen appears.
+- [x] Sign in works.
+- [x] Wrong password shows clear error; no crash.
 
 ## D. Core flow smoke
 

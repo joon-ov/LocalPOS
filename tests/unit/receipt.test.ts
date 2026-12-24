@@ -21,6 +21,7 @@ function draftInput(overrides: Partial<DraftReceiptInput> = {}): DraftReceiptInp
       address: '12 Mabini St.',
       contact: '0917 000 0000',
       tin: '123-456-789',
+      logoPath: '',
       receiptFooter: 'Thank you!',
     },
     createdAt: '2026-12-14T02:30:00.000Z',
@@ -107,7 +108,7 @@ describe('buildDraftReceipt', () => {
       address: '12 Mabini St.',
       contact: '0917 000 0000',
       tin: '123-456-789',
-      logoDataUrl: null,
+      logoPath: '',
     })
     expect(receipt.footer).toBe('Thank you!')
   })

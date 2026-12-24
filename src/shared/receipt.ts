@@ -21,7 +21,8 @@ export interface ReceiptStore {
   address: string
   contact: string
   tin: string
-  logoDataUrl: string | null
+  /** Managed relative logo path, or '' for the default POS mark. */
+  logoPath: string
 }
 
 export interface ReceiptItem {
@@ -141,8 +142,7 @@ function storeFromProfile(profile: SalesStoreProfile): ReceiptStore {
     address: profile.address,
     contact: profile.contact,
     tin: profile.tin,
-    // Logo management arrives with Settings (M8); the renderer shows initials.
-    logoDataUrl: null,
+    logoPath: profile.logoPath,
   }
 }
 

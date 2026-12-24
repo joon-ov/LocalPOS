@@ -7,21 +7,13 @@ import {
   type ReceiptVoid,
 } from '@shared/receipt'
 import { Badge } from '../ui/Badge'
+import { StoreLogo } from '../ui/StoreLogo'
 import { cn } from '../../lib/cn'
 
 const STATUS_TONES: Record<ReceiptStatus, 'neutral' | 'success' | 'danger'> = {
   DRAFT: 'neutral',
   PAID: 'success',
   VOIDED: 'danger',
-}
-
-function storeInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '₱'
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
 }
 
 function formatTimestamp(value: string): string {
@@ -123,17 +115,11 @@ export function ReceiptDocument({ dto, variant = 'panel' }: ReceiptDocumentProps
     >
       <div className={cn(isExport ? '' : 'min-h-0 flex-1 overflow-y-auto px-4 py-3')}>
         <header className="flex flex-col items-center text-center">
-          {dto.store.logoDataUrl ? (
-            <img
-              src={dto.store.logoDataUrl}
-              alt={dto.store.name}
-              className="h-12 w-12 object-contain"
-            />
-          ) : (
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-700 text-sm font-bold text-white">
-              {storeInitials(dto.store.name)}
-            </div>
-          )}
+          <StoreLogo
+            logoPath={dto.store.logoPath}
+            storeName={dto.store.name}
+            className="h-12 w-12 rounded-xl text-sm"
+          />
           <p className="mt-1.5 text-sm font-bold uppercase tracking-wide text-ink-900">
             {dto.store.name}
           </p>

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { readFileSync, statSync } from 'node:fs'
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { DEFAULT_SETUP, completeSetup, launchApp, signIn, tempDbPath } from './helpers'
@@ -196,6 +196,71 @@ test('scrolls a 20-line receipt without displacing the totals', async () => {
     if (panel && totalBox) {
       expect(totalBox.y + totalBox.height).toBeLessThanOrEqual(panel.y + panel.height + 1)
     }
+  } finally {
+    await app.close()
+  }
+})
+
+/** 64×64 solid magenta PNG so the logo is unmistakable in exported pixels. */
+const MAGENTA_LOGO_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAQKADAAQAAAABAAAAQAAAAABGUUKwAAAAi0lEQVR4Ae3VgQ3AIAwEscD+OweJNc7dgNe5OTu7E/5u+O3/6QZQQHwBBOIBjAIUEF8AgXgAfoIIIBBfAIF4AK4AAgjEF0AgHoArgAAC8QUQiAfgCiCAQHwBBOIBuAIIIBBfAIF4AK4AAgjEF0AgHoArgAAC8QUQiAfgCiCAQHwBBOIBuAIIIBBf4AFTuAN9D/8DSwAAAABJRU5ErkJggg=='
+
+/**
+ * AC-SET-14 / FR-RCPT-15: the uploaded store logo (served over
+ * `pos-image://branding/logo.webp`) is rendered in the hidden export window
+ * before the PNG is captured, not just in the live receipt preview.
+ */
+test('exports a PNG receipt containing the uploaded store logo', async () => {
+  test.setTimeout(120_000)
+  const dbPath = tempDbPath()
+  const receiptDir = join(dirname(dbPath), 'receipts')
+  mkdirSync(receiptDir, { recursive: true })
+  const logoPath = join(dirname(dbPath), 'magenta-logo.png')
+  writeFileSync(logoPath, Buffer.from(MAGENTA_LOGO_PNG, 'base64'))
+
+  const { app, window } = await launchApp(dbPath, {
+    POS_E2E_LOGO_PATH: logoPath,
+    POS_E2E_RECEIPT_DIR: receiptDir,
+  })
+  try {
+    await completeSetup(window)
+    await window.getByRole('link', { name: 'Settings' }).click()
+    await window.getByRole('button', { name: 'Upload logo' }).click()
+    await expect(window.getByText('Logo imported. Save settings to apply it.')).toBeVisible()
+    await window.getByRole('button', { name: 'Save settings' }).click()
+    await expect(window.getByText('Settings saved.').first()).toBeVisible()
+
+    await openProducts(window)
+    await createProduct(window)
+    await window.getByRole('link', { name: 'Sales' }).click()
+    await window.getByRole('region', { name: 'Products' }).getByRole('button', { name: 'Add Iced Latte' }).click()
+    await window.getByLabel('Cash tendered').fill('200')
+    await window.getByRole('button', { name: 'Complete Sale · ₱112.00' }).click()
+    const dialog = window.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'New Sale' }).click()
+
+    const receipt = window.getByRole('region', { name: 'Receipt preview' })
+    const shownReceiptNo = (await receipt.getByText(/INV-/).first().textContent())?.trim() ?? ''
+    const pngPath = join(receiptDir, `${shownReceiptNo}.png`)
+    await receipt.getByRole('button', { name: 'Save PNG' }).click()
+    await expect(window.getByText(`Saved ${pngPath}`)).toBeVisible()
+    assertPng(pngPath)
+
+    const magentaPixels = await app.evaluate(async ({ nativeImage }, path: string) => {
+      const image = nativeImage.createFromPath(path)
+      const bitmap = image.toBitmap()
+      const { width, height } = image.getSize()
+      let count = 0
+      for (let y = 0; y < Math.min(200, height); y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const offset = (y * width + x) * 4
+          const [r, g, b] = bitmap.subarray(offset, offset + 3)
+          if (r! > 200 && g! < 60 && b! > 200) count += 1
+        }
+      }
+      return count
+    }, pngPath)
+    expect(magentaPixels).toBeGreaterThan(1_000)
   } finally {
     await app.close()
   }

@@ -145,6 +145,7 @@ export class SaleService {
         address: profile.address,
         contact: profile.contact,
         tin: profile.tin,
+        logoPath: profile.logoPath,
         receiptFooter: profile.receiptFooter,
       },
       tax: this.taxConfig(),
@@ -501,8 +502,7 @@ export class SaleService {
         address: profile.address,
         contact: profile.contact,
         tin: profile.tin,
-        // Logo rendering is deferred to Settings (M8).
-        logoDataUrl: null,
+        logoPath: profile.logoPath,
       },
       receiptNo: row.receipt_no,
       status: receiptStatusFromSale(row.status as SaleStatus),

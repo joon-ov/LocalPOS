@@ -1,6 +1,6 @@
 # Feature 03 — Sales / POS Interface
 
-**Module:** R-03 · **Version:** 1.1 (approved) · **Status:** Approved 2026-12-11
+**Module:** R-03 · **Version:** 1.2 (approved) · **Status:** Approved 2026-12-11; logo slot synced 2026-12-23
 **Depends on:** products, inventory, settings, auth · **Related:** `ui-design.md §6` (layout is **locked**), `architecture.md §5–§7`
 **This is the primary interface. Its three-column layout may not be changed without a major spec revision.**
 
@@ -109,8 +109,9 @@ Viewed products respect `is_active = 1`. Archived or missing products cannot be 
 | FR-SALES-36 | The preview lists every cart line (scrolls internally) and never truncates the total. |
 | FR-SALES-37 | After finalize it shows the real receipt number and `PAID`, matching the stored sale exactly. |
 
-**M4 note:** the logo slot renders a branded-initials block until `store.logoPath` is managed in
-Settings (M8). Store name, address, contact, TIN and footer come from settings now.
+**Logo slot (synced with Settings 1.2):** `sales.context().store.logoPath` supplies the managed
+logo path. The receipt preview renders the uploaded `images/branding/logo.webp`, or the default `₱`
+POS mark when no logo is set. Store name, address, contact, TIN and footer come from settings.
 
 ### 4.8 Keyboard
 
@@ -265,3 +266,4 @@ sale notes UI, discounts requiring a PIN prompt (cap-only in v1), preset discoun
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification; three-column layout approved |
 | 1.1 | 2026-12-11 | Approved at M4. Added the `sales.context` bootstrap contract; success dialog is New Sale + Close (View Receipt deferred to M6); finalize result listed in full; OQ-15 resolved (last receipt stays until the next item); logo slot uses initials until Settings (M8) |
+| 1.2 | 2026-12-23 | Logo slot synced: `sales.context().store.logoPath` renders uploaded logo or default `₱` mark. Locked three-column layout unchanged. |

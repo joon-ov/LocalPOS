@@ -1,3 +1,4 @@
+import { STORE_LOGO_ERROR, isStoreLogoPath } from '../../shared/branding'
 import { DEFAULT_SETTINGS, SETTING_KEYS } from '../../shared/constants'
 import { AppError } from '../../shared/errors'
 import type { SettingsUpdateInput } from '../../shared/schemas'
@@ -103,8 +104,8 @@ export class SettingsService {
       throw new AppError('VALIDATION_ERROR', 'Store name is required.', { 'store.name': 'Store name is required.' })
     }
     const logoPath = input.store.logoPath ?? ''
-    if (logoPath && !/^images\/products\/[0-9a-f-]{36}\.webp$/.test(logoPath)) {
-      throw new AppError('VALIDATION_ERROR', 'Choose a valid logo image.', { 'store.logoPath': 'Choose a valid logo image.' })
+    if (logoPath && !isStoreLogoPath(logoPath)) {
+      throw new AppError('VALIDATION_ERROR', STORE_LOGO_ERROR, { 'store.logoPath': STORE_LOGO_ERROR })
     }
     const rateBp = Math.round(Number(input.tax.ratePercent) * 100)
     if (!Number.isFinite(rateBp) || rateBp < 0 || rateBp > 5000) {

@@ -236,6 +236,7 @@ describe('sales context', () => {
         address: '',
         contact: '',
         tin: '',
+        logoPath: '',
         receiptFooter: 'Thank you for your purchase!',
       },
       tax: { enabled: true, rateBp: 1200, inclusive: false },

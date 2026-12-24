@@ -1,6 +1,6 @@
 # Architecture — POS System
 
-**Version:** 2.0 · **Status:** Approved (M0–M9; R-12 amendment ADR-014)
+**Version:** 2.1 · **Status:** Approved (M0–M9; R-12 amendment ADR-014; logo display amendment 2026-12-23)
 **Implements:** `requirements.md` · **Governed by:** `constitution.md`
 
 ---
@@ -126,7 +126,7 @@ additionally role-checked.
 
 | Channel | Input (Zod) | Output | Roles |
 |---|---|---|---|
-| `app.info` | — | app version, schema version, store profile (public subset) | any |
+| `app.info` | — | app version, schema version, store name and `storeLogoPath` (public subset) | any |
 | `onboarding.status` | — | `{ needsSetup: boolean }` | any |
 | `onboarding.createAdmin` | name, username, password | session | first run only |
 | `auth.login` | username, password | session `{ user, permissions }` | any |
@@ -171,7 +171,8 @@ additionally role-checked.
 | `reports.inventory` | — | stock snapshot | Manager+ |
 | `reports.export` | report id + format CSV | file path | Manager+ |
 | `settings.get` | — | typed settings | Admin (store subset: any) |
-| `settings.update` | partial settings | settings | Admin |
+| `settings.update` | partial settings | settings; asserts logo file exists, deletes replaced/removed branding file | Admin |
+| `settings.pickLogo` | — | `{ cancelled: true } \| { cancelled: false, imagePath: 'images/branding/logo.webp' }` | Admin |
 | `receipt.export` | saleId, format `pdf`\|`png` | `{ cancelled: false, path }` \| `{ cancelled: true }` | any; same scope as `sales.get` |
 | `receipt.showInFolder` | path returned by a previous `receipt.export` | `{ ok }` | any; rejects any other path |
 | `backup.create` | — | folder path | Admin |
@@ -321,7 +322,7 @@ and invalidated on update.
 | `store.address` | string | `""` |
 | `store.contact` | string | `""` |
 | `store.tin` | string | `""` |
-| `store.logoPath` | string? | `null` |
+| `store.logoPath` | string | `""` (empty = default `₱` mark; managed value `images/branding/logo.webp`) |
 | `store.receiptFooter` | string | `"Thank you for your purchase!"` |
 | `tax.enabled` | boolean | `true` |
 | `tax.rateBp` | integer | `1200` (12%) |
@@ -341,15 +342,19 @@ and invalidated on update.
 | `{userData}/pos.sqlite` (+ `-wal`, `-shm`) | Database |
 | `{userData}/images/products/<uuid>.webp` | Imported product images (re-encoded WebP, longest side ≤ 2000 px) |
 | `{userData}/images/products/thumbs/<uuid>.webp` | Thumbnails (300×300 cover-cropped WebP) |
-| `{userData}/images/branding/logo.<ext>` | Store logo |
+| `{userData}/images/branding/logo.webp` | Store logo (single managed WebP file) |
 | `{userData}/logs/app.log` | Rotating log (7 days) |
 | `{userData}/backups/…` | Operator-created backup folders |
 | `{userData}/exports/…` | CSV / PDF / PNG exports |
 
-Image validation: `png|jpg|jpeg|webp`, ≤ 5 MB, dimensions ≤ 6000 px, decoded and re-encoded to WebP
-(prevents polyglot files), longest stored side ≤ 2000 px, thumbnail 300×300 cover-cropped. The
-database stores only the relative paths; the renderer loads them through the privileged
-`pos-image://product|thumb/<file>.webp` scheme, never a filesystem path or remote URL.
+Product image validation: `png|jpg|jpeg|webp`, ≤ 5 MB, dimensions ≤ 6000 px, decoded and re-encoded
+to WebP (prevents polyglot files), longest stored side ≤ 2000 px, thumbnail 300×300 cover-cropped.
+Store logo validation: same content/magic-byte checks, ≤ 2 MB, ≤ 4000 px per side, re-encoded to a
+single `images/branding/logo.webp` with an atomic replace; removal deletes that file. The database
+stores only relative paths; the renderer loads them through the privileged
+`pos-image://product|thumb/<uuid>.webp` and `pos-image://branding/logo.webp` schemes, never a
+filesystem path or remote URL. The `pos-image://` handler is registered on the default session so
+the hidden receipt export window can load the same logo.
 
 ## 12. Receipt rendering
 
@@ -394,9 +399,10 @@ check; the matrix lives in `specs/review/traceability.md`.
 
 Test-only environment overrides (read in main only, never exposed to the renderer; production
 behavior is unchanged): `POS_DB_PATH` selects the database file, `POS_IDLE_LOCK_MINUTES` shortens the
-idle timer, `POS_USER_DATA` relocates `userData` for E2E isolation, `POS_E2E_IMAGE_PATH`
-substitutes a fixture for the native image dialog, and `POS_E2E_RECEIPT_DIR` replaces the receipt
-save dialog with a deterministic directory so exports can be asserted on disk.
+idle timer, `POS_USER_DATA` relocates `userData` for E2E isolation, `POS_E2E_IMAGE_PATH` and
+`POS_E2E_LOGO_PATH` substitute fixtures for the native product-image and logo dialogs, and
+`POS_E2E_RECEIPT_DIR` replaces the receipt save dialog with a deterministic directory so exports
+can be asserted on disk.
 
 ## 15. Build and packaging
 
@@ -424,3 +430,4 @@ wedge, thermal printing, cloud backup. None may be added without a constitution 
 | 1.2 | 2026-12-14 | M5 implementation sync: `receipt.showInFolder` channel and scoped `receipt.export` result; Cashier own/current-day scope for `sales.get`; §12 documents the shared `ReceiptDocument`, hidden `export.html` window, PDF page sizing and 2× PNG capture; `POS_E2E_RECEIPT_DIR` added; status advanced to M0–M5 |
 | 1.3 | 2026-12-15 | M6 implementation sync: `sales.list`/`sales.cashiers`/`sales.void`/`sales.exportCsv` channels; Cashier list/detail/export scoped to own current local day; void is Manager/Admin, typed `VOID`, atomic stock return + audit; CSV export uses save dialog and exported-path allowlist; status advanced to M0–M6 |
 | 2.0 | 2026-12-21 | ADR-014 amendment: scoped GitHub Releases updater; `src/main/updater/**` is the sole network path; `updates.*` IPC channels and pushed status event; Windows NSIS full auto-update, macOS notify-only; GitHub Actions tagged release publishing |
+| 2.1 | 2026-12-23 | Logo display sync: dedicated `images/branding/logo.webp` served via `pos-image://branding/logo.webp`; `settings.pickLogo` and `app.info.storeLogoPath` contracts; logo validation and cleanup on removal; `POS_E2E_LOGO_PATH` documented |

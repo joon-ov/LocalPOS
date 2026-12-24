@@ -38,7 +38,8 @@ export function registerIpc(context: IpcContext): void {
       dbPath: ctx.dbPath,
       platform: ctx.platform,
       isPackaged: ctx.isPackaged,
-      storeName: ctx.settings.get(SETTING_KEYS.storeName)
+      storeName: ctx.settings.get(SETTING_KEYS.storeName),
+      storeLogoPath: ctx.settings.get(SETTING_KEYS.storeLogoPath)
     }),
     { public: true }
   )

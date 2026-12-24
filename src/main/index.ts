@@ -29,6 +29,7 @@ import { UserService } from './services/user.service'
 import { BackupService } from './services/backup.service'
 import { UpdateService } from './services/update.service'
 import { createElectronUpdaterBackend } from './updater/electron.backend'
+import { IMAGE_SCHEME } from '../shared/branding'
 import { APP_NAME, DB_FILE_NAME } from '../shared/constants'
 import type { SessionEvent, UpdateStatus } from '../shared/types'
 
@@ -37,11 +38,10 @@ const rendererDevUrl = process.env.ELECTRON_RENDERER_URL
 const rendererIndex = join(__dirname, '../renderer/index.html')
 
 /**
- * Privileged scheme used to show imported product images without exposing the
- * filesystem to the renderer (ADR-010, architecture §11). Must be registered
- * before `app.whenReady`.
+ * Privileged scheme used to show imported product and store branding images
+ * without exposing the filesystem to the renderer (ADR-010, architecture §11).
+ * Must be registered before `app.whenReady`.
  */
-const IMAGE_SCHEME = 'pos-image'
 protocol.registerSchemesAsPrivileged([
   {
     scheme: IMAGE_SCHEME,
@@ -393,17 +393,22 @@ if (!gotLock) {
     updates.onChange(broadcastUpdateStatus)
 
     const pickLogo = async () => {
+      // Test-only hook: E2E cannot drive a native dialog, so a local fixture
+      // path substitutes for the picker (same pattern as POS_E2E_IMAGE_PATH).
+      const fixture = process.env.POS_E2E_LOGO_PATH
       const options = {
         title: 'Select store logo',
         properties: ['openFile'] as Array<'openFile'>,
         filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
       }
       const result =
-        mainWindow && !mainWindow.isDestroyed()
-          ? await dialog.showOpenDialog(mainWindow, options)
-          : await dialog.showOpenDialog(options)
+        fixture && fixture.trim() !== ''
+          ? { canceled: false, filePaths: [fixture] }
+          : mainWindow && !mainWindow.isDestroyed()
+            ? await dialog.showOpenDialog(mainWindow, options)
+            : await dialog.showOpenDialog(options)
       if (result.canceled || !result.filePaths[0]) return { cancelled: true as const }
-      const imported = await images.importFromFile(result.filePaths[0])
+      const imported = await images.importLogoFromFile(result.filePaths[0])
       return { cancelled: false as const, ...imported }
     }
 

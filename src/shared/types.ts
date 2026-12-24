@@ -51,6 +51,8 @@ export interface AppInfo {
   platform: string
   isPackaged: boolean
   storeName: string
+  /** Managed relative logo path, or '' when the default POS mark is shown. */
+  storeLogoPath: string
 }
 
 export interface OnboardingStatus {
@@ -171,6 +173,9 @@ export interface ImportedImage {
 
 export type ImagePickResult = { cancelled: true } | ({ cancelled: false } & ImportedImage)
 
+/** Store logo import has no product thumbnail. */
+export type LogoPickResult = { cancelled: true } | { cancelled: false; imagePath: string }
+
 // ------------------------------------------------------------
 // M3 — inventory DTOs (feature 05 §7)
 // ------------------------------------------------------------
@@ -245,12 +250,13 @@ export interface AdjustStockResult {
 // M4 — sales DTOs (feature 03 §7)
 // ------------------------------------------------------------
 
-/** Store header for the live receipt preview. Logo rendering is deferred. */
+/** Store header for the live receipt preview. */
 export interface SalesStoreProfile {
   name: string
   address: string
   contact: string
   tin: string
+  logoPath: string
   receiptFooter: string
 }
 
@@ -657,7 +663,7 @@ export interface PosApi {
 
   settingsGet(): Promise<Result<SettingsDTO>>
   settingsUpdate(input: SettingsUpdateInput): Promise<Result<SettingsDTO>>
-  settingsPickLogo(): Promise<Result<ImagePickResult>>
+  settingsPickLogo(): Promise<Result<LogoPickResult>>
   settingsBackupCreate(): Promise<Result<BackupCreateResult>>
   settingsRestore(): Promise<Result<RestoreResult>>
   settingsDiagnostics(): Promise<Result<DiagnosticsDTO>>

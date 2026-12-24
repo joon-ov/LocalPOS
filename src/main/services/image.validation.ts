@@ -18,6 +18,18 @@ export interface ImageInfo {
 const UNSUPPORTED = 'Use a PNG, JPG or WebP under 5 MB.'
 const TOO_LARGE = `Use an image up to ${PRODUCT_IMAGE_MAX_SIDE} px per side.`
 
+export interface ImageLimits {
+  unsupportedMessage: string
+  maxSide: number
+  tooLargeMessage: string
+}
+
+const PRODUCT_IMAGE_LIMITS: ImageLimits = {
+  unsupportedMessage: UNSUPPORTED,
+  maxSide: PRODUCT_IMAGE_MAX_SIDE,
+  tooLargeMessage: TOO_LARGE,
+}
+
 function invalid(message = UNSUPPORTED): AppError {
   return new AppError('VALIDATION_ERROR', message, { image: message })
 }
@@ -125,37 +137,41 @@ function webpSize(buffer: Buffer): { width: number; height: number } | null {
  * Validates an image buffer and returns its real type and dimensions.
  * Throws `VALIDATION_ERROR` for anything that is not a supported raster image.
  */
-export function inspectImage(buffer: Buffer): ImageInfo {
+export function inspectImage(buffer: Buffer, limits: ImageLimits = PRODUCT_IMAGE_LIMITS): ImageInfo {
   let info: ImageInfo
   if (isPng(buffer)) {
     const size = pngSize(buffer)
-    if (!size) throw invalid()
+    if (!size) throw invalid(limits.unsupportedMessage)
     info = { type: 'png', mime: 'image/png', ...size }
   } else if (isJpeg(buffer)) {
     const size = jpegSize(buffer)
-    if (!size) throw invalid()
+    if (!size) throw invalid(limits.unsupportedMessage)
     info = { type: 'jpeg', mime: 'image/jpeg', ...size }
   } else if (isWebp(buffer)) {
     const size = webpSize(buffer)
-    if (!size) throw invalid()
+    if (!size) throw invalid(limits.unsupportedMessage)
     info = { type: 'webp', mime: 'image/webp', ...size }
   } else {
-    throw invalid()
+    throw invalid(limits.unsupportedMessage)
   }
 
   if (!Number.isFinite(info.width) || !Number.isFinite(info.height) || info.width < 1 || info.height < 1) {
-    throw invalid()
+    throw invalid(limits.unsupportedMessage)
   }
-  if (info.width > PRODUCT_IMAGE_MAX_SIDE || info.height > PRODUCT_IMAGE_MAX_SIDE) {
-    throw invalid(TOO_LARGE)
+  if (info.width > limits.maxSide || info.height > limits.maxSide) {
+    throw invalid(limits.tooLargeMessage)
   }
   return info
 }
 
 /** Confirms the transcoder actually produced a WebP with the expected shape. */
-export function inspectTranscoded(buffer: Buffer, thumbnail: boolean): ImageInfo {
-  const info = inspectImage(buffer)
-  if (info.type !== 'webp') throw invalid()
+export function inspectTranscoded(
+  buffer: Buffer,
+  thumbnail: boolean,
+  limits: ImageLimits = PRODUCT_IMAGE_LIMITS,
+): ImageInfo {
+  const info = inspectImage(buffer, limits)
+  if (info.type !== 'webp') throw invalid(limits.unsupportedMessage)
   if (thumbnail && (info.width !== PRODUCT_THUMB_SIDE || info.height !== PRODUCT_THUMB_SIDE)) {
     throw new AppError('INTERNAL_ERROR', 'The image thumbnail could not be generated.')
   }

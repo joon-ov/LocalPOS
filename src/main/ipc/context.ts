@@ -1,3 +1,4 @@
+import type { LogoPickResult } from '../../shared/types'
 import type { AuthService } from '../services/auth.service'
 import type { AuditService } from '../services/audit.service'
 import type { BackupService } from '../services/backup.service'
@@ -46,7 +47,7 @@ export interface IpcContext {
   userDataPath: string
   logPath: string
   /** Native pickers used by M8 settings flows. */
-  pickLogo: () => Promise<{ cancelled: true } | { cancelled: false; imagePath: string; thumbPath: string }>
+  pickLogo: () => Promise<LogoPickResult>
   pickBackupDestination: () => Promise<string | null>
   pickRestoreFolder: () => Promise<string | null>
 }

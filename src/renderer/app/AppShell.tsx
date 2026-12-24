@@ -14,6 +14,7 @@ import { SCREEN_TITLES, visibleNavItems } from './navigation'
 import { Badge } from '../components/ui/Badge'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { LockIcon, LogoutIcon } from '../components/ui/icons'
+import { StoreLogo } from '../components/ui/StoreLogo'
 import { DashboardScreen } from '../screens/DashboardScreen'
 import { SalesScreen } from '../screens/SalesScreen'
 import { ProductsScreen } from '../screens/ProductsScreen'
@@ -201,7 +202,12 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center justify-between border-b border-line bg-surface px-5">
-          <div className="flex min-w-0 items-baseline gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <StoreLogo
+              logoPath={info?.storeLogoPath}
+              storeName={info?.storeName ?? 'POS System'}
+              className="h-9 w-9 rounded-lg text-lg"
+            />
             <span className="truncate text-sm font-medium text-ink-600">
               {info?.storeName ?? 'POS System'}
             </span>
