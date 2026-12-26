@@ -1,6 +1,6 @@
 {
   "name": "pos-system",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Offline GUI-based Point-of-Sale system (Electron + React + SQLite)",
   "private": true,
   "author": "POS Project",

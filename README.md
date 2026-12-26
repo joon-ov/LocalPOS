@@ -107,7 +107,7 @@ There is no default account: the first Admin is created by the three-step first-
 signs in and opens the Dashboard. The suite also accepts `POS_IDLE_LOCK_MINUTES` (decimal minutes) to
 shorten the idle lock for E2E timing; neither variable is reachable from the renderer.
 
-## 7. Known limitations (v0.2.0)
+## 7. Known limitations (v0.3.0)
 
 - **Single workstation only.** No multi-terminal sync, no cloud, no remote admin.
 - **No hardware integration.** No barcode scanner, receipt printer, cash drawer, card terminal, or payment gateway.
@@ -121,11 +121,11 @@ shorten the idle lock for E2E timing; neither variable is reachable from the ren
 
 ## 8. Releases and updates
 
-Releases are built from tags matching `package.json` version (`v0.2.0` for version `0.2.0`):
+Releases are built from tags matching `package.json` version (`v0.3.0` for version `0.3.0`):
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 `.github/workflows/release.yml` verifies the tag, builds Windows then macOS artifacts, and publishes

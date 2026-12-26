@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 (2026-12-26)
+
 ### Added
 - Product variants (R-13, ADR-015): `specs/features/13-product-variants.md` 1.2 and
   `specs/review/variants-amendment-proposal.md` approved 2026-12-25 with OQ-42…OQ-49 resolved.

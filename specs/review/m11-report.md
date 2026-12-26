@@ -64,6 +64,6 @@ matrix; `tests/unit/compliance.test.ts` and the E2E request check cover AC-VAR-1
 
 - Receipt, cart, inventory ledger and report SQL contracts are unchanged; variants are ordinary
   `products` rows so existing snapshots and append-only guarantees remain intact.
-- No release or tag was created for this work; installed 0.2.0 builds do not yet receive the
-  M11 features or the earlier logo/export-zoom fixes through the updater.
+- M11 and the earlier logo/export-zoom fixes shipped in 0.3.0 (`v0.3.0`); installed 0.2.0 builds
+  receive them through the updater.
 - Constitution 2.0 text, the locked Sales layout and the permission matrix were not changed.
