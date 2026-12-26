@@ -4,6 +4,7 @@ import type { AuditService } from '../services/audit.service'
 import type { BackupService } from '../services/backup.service'
 import type { CategoryService } from '../services/category.service'
 import type { DatabasePort } from '../db/port'
+import type { ProductGroupService } from '../services/group.service'
 import type { ImageService } from '../services/image.service'
 import type { InventoryService } from '../services/inventory.service'
 import type { Logger } from '../logger'
@@ -27,6 +28,7 @@ export interface IpcContext {
   audit: AuditService
   categories: CategoryService
   products: ProductService
+  groups: ProductGroupService
   images: ImageService
   inventory: InventoryService
   sales: SaleService

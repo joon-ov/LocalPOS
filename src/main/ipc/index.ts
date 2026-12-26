@@ -6,6 +6,7 @@ import type { ChangePasswordInput, LoginInput, SetupInput } from '../../shared/s
 import type { AppInfo, OkResult, OnboardingStatus, Session } from '../../shared/types'
 import type { IpcContext } from './context'
 import { registerCatalogIpc } from './catalog'
+import { registerGroupsIpc } from './groups'
 import { registerInventoryIpc } from './inventory'
 import { registerReportIpc } from './reports'
 import { registerSalesIpc } from './sales'
@@ -20,6 +21,7 @@ import { registerHandler } from './guard'
  */
 export function registerIpc(context: IpcContext): void {
   registerCatalogIpc(context)
+  registerGroupsIpc(context)
   registerInventoryIpc(context)
   registerSalesIpc(context)
   registerReportIpc(context)

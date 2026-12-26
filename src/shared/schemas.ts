@@ -34,6 +34,16 @@ import {
   productNameError,
   skuError,
 } from './products'
+import {
+  MAX_VARIANTS_PER_GROUP,
+  MIN_VARIANTS_ON_CREATE,
+  OPTION_AXIS_MAX_LENGTH,
+  VARIANT_GROUP_NAME_MAX_LENGTH,
+  VARIANT_LABEL_MAX_LENGTH,
+  groupNameError,
+  optionAxisError,
+  variantLabelError,
+} from './variants'
 
 /**
  * Zod schemas for IPC inputs (architecture §4.2).
@@ -259,6 +269,104 @@ export const imagePickInputSchema = z
     productId: z.string().uuid().optional(),
   })
   .optional()
+
+// ------------------------------------------------------------
+// M11 — product variant groups (feature 13)
+// ------------------------------------------------------------
+
+const groupIdSchema = z.string().uuid('Choose a valid product group.')
+
+const groupNameSchema = ruleString(
+  'Group name',
+  VARIANT_GROUP_NAME_MAX_LENGTH,
+  groupNameError,
+)
+const optionAxisSchema = ruleString('Option name', OPTION_AXIS_MAX_LENGTH, optionAxisError)
+const variantLabelSchema = ruleString('Option value', VARIANT_LABEL_MAX_LENGTH, variantLabelError)
+
+const variantFields = {
+  variantLabel: variantLabelSchema,
+  sku: skuSchema,
+  priceCentavos: productFields.priceCentavos,
+  costCentavos: productFields.costCentavos,
+  lowStockThreshold: productFields.lowStockThreshold,
+  trackInventory: productFields.trackInventory,
+  isActive: productFields.isActive,
+  imagePath: imagePathSchema,
+  thumbPath: thumbPathSchema,
+}
+
+const initialStockField = z
+  .number()
+  .int('Enter a whole number.')
+  .min(0, 'Initial stock cannot be negative.')
+  .max(MAX_STOCK_QUANTITY, 'That stock quantity is too high.')
+  .default(0)
+
+const variantCreateFields = {
+  ...variantFields,
+  initialStock: initialStockField,
+}
+
+export const groupCreateInputSchema = z
+  .object({
+    name: groupNameSchema,
+    optionAxis: optionAxisSchema,
+    categoryId: categoryIdSchema,
+    imagePath: imagePathSchema,
+    thumbPath: thumbPathSchema,
+    variants: z
+      .array(z.object(variantCreateFields).superRefine(validateImagePair))
+      .min(MIN_VARIANTS_ON_CREATE, 'Add at least two variants.')
+      .max(MAX_VARIANTS_PER_GROUP, `A group can have at most ${MAX_VARIANTS_PER_GROUP} variants.`),
+  })
+  .superRefine(validateImagePair)
+
+export const groupUpdateInputSchema = z
+  .object({
+    id: groupIdSchema,
+    name: groupNameSchema,
+    optionAxis: optionAxisSchema,
+    categoryId: categoryIdSchema,
+    imagePath: imagePathSchema,
+    thumbPath: thumbPathSchema,
+  })
+  .superRefine(validateImagePair)
+
+export const groupIdInputSchema = z.object({
+  id: groupIdSchema,
+})
+
+export const groupsListInputSchema = z.object({
+  query: z.string().max(100).optional(),
+  categoryId: categoryIdSchema.optional(),
+  active: z.boolean().optional(),
+  includeArchived: z.boolean().optional(),
+})
+
+export const variantCreateInputSchema = z
+  .object({
+    groupId: groupIdSchema,
+    ...variantCreateFields,
+  })
+  .superRefine(validateImagePair)
+  .strict()
+
+/** Variants inherit their category from the group; direct category edits are rejected. */
+export const variantUpdateInputSchema = z
+  .object({
+    id: z.string().uuid(),
+    ...variantFields,
+  })
+  .superRefine(validateImagePair)
+  .strict()
+
+export const variantSetActiveInputSchema = z
+  .object({
+    id: z.string().uuid(),
+    active: z.boolean(),
+  })
+  .strict()
 
 // ------------------------------------------------------------
 // M3 — inventory
@@ -662,3 +770,10 @@ export type ImagePickInput = z.infer<typeof imagePickInputSchema>
 export type InventoryListInput = z.infer<typeof inventoryListInputSchema>
 export type InventoryMovementsInput = z.infer<typeof inventoryMovementsInputSchema>
 export type InventoryAdjustInput = z.infer<typeof inventoryAdjustInputSchema>
+export type GroupCreateInput = z.infer<typeof groupCreateInputSchema>
+export type GroupUpdateInput = z.infer<typeof groupUpdateInputSchema>
+export type GroupIdInput = z.infer<typeof groupIdInputSchema>
+export type GroupsListInput = z.infer<typeof groupsListInputSchema>
+export type VariantCreateInput = z.infer<typeof variantCreateInputSchema>
+export type VariantUpdateInput = z.infer<typeof variantUpdateInputSchema>
+export type VariantSetActiveInput = z.infer<typeof variantSetActiveInputSchema>

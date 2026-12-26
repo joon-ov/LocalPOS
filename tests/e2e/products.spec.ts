@@ -53,9 +53,9 @@ test('manages categories and the full product lifecycle', async () => {
     await expect(window.getByRole('dialog')).toHaveCount(0)
 
     // --- Create a product with an imported image ----------------------------
-    await window.getByRole('button', { name: 'New product' }).first().click()
+    await window.getByRole('button', { name: 'New product', exact: true }).first().click()
     const form = window.getByRole('dialog')
-    await expect(form.getByRole('heading', { name: 'New product' })).toBeVisible()
+    await expect(form.getByRole('heading', { name: 'New product', exact: true })).toBeVisible()
 
     await form.getByLabel('Name').fill('Iced Latte')
     await form.getByLabel('SKU').fill('COF-001')
@@ -88,7 +88,7 @@ test('manages categories and the full product lifecycle', async () => {
     // --- Edit the price only ------------------------------------------------
     await window.getByRole('button', { name: 'Edit Iced Latte' }).click()
     const editForm = window.getByRole('dialog')
-    await expect(editForm.getByRole('heading', { name: 'Edit product' })).toBeVisible()
+    await expect(editForm.getByRole('heading', { name: 'Edit product', exact: true })).toBeVisible()
     await expect(editForm.getByLabel('Name')).toHaveValue('Iced Latte')
     await editForm.getByLabel('Price').fill('130.00')
     await editForm.getByRole('button', { name: 'Save changes' }).click()
@@ -168,7 +168,7 @@ test('cashiers have no Products navigation and cannot deep-link into it', async 
     await window.evaluate("window.location.hash = '#/products'")
     await expect.poll(() => window.evaluate<string>('window.location.hash')).toBe('#/sales')
     await expect(window.getByRole('heading', { level: 1, name: 'Products' })).toHaveCount(0)
-    await expect(window.getByRole('button', { name: 'New product' })).toHaveCount(0)
+    await expect(window.getByRole('button', { name: 'New product', exact: true })).toHaveCount(0)
   } finally {
     await app.close()
   }

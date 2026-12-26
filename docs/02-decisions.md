@@ -177,3 +177,31 @@ uses its own Electron session partition, so the packaged renderer's `webRequest`
 effective and does not block the feed. Unsigned Windows builds remain functional but show
 SmartScreen warnings; macOS users open the release page manually. `electron-updater` is the only new
 runtime dependency and is justified here.
+
+---
+
+## ADR-015 — Product variants as grouped `products` rows
+
+**Status:** Approved 2026-12-25 (`specs/features/13-product-variants.md` 1.1 and
+`specs/review/variants-amendment-proposal.md`)
+**Context:** Stores selling an item in several sizes or options currently have to enter each size as
+an unrelated product. A variants model must support independent prices, SKUs and stock while
+preserving receipt snapshots, the append-only stock ledger, backups, and the locked three-column
+Sales layout.
+**Decision (proposed):** Add a non-sellable `product_groups` table (shared name, category, default
+image, option-axis label) and make each variant a `products` row with nullable `group_id`,
+`variant_label` and `variant_position`. A variant's stored `name` is `<group> (<label>)`; its SKU,
+price, cost, stock, threshold, tracking flag, movements and sale-line references use the existing
+`products.id` machinery unchanged. Standalone products have `group_id IS NULL`.
+**Alternatives considered:**
+- A separate `product_variants` table with its own stock and SKU columns: duplicates the product
+  service, ledger foreign keys, report joins and receipt snapshot logic, and risks divergent
+  invariants.
+- Treating sizes as plain independent products with no grouping: already supported today, but
+  offers no shared identity, bulk editing or group-level sorting.
+**Consequences:** One forward-only migration, no rewrite of existing rows, no new runtime
+dependency, no hardware/network/printing impact, and no change to the Sales layout or permission
+matrix. Resolved decisions (OQ-43…OQ-49): one card per variant with one-click add, independent
+per-variant stock/ledger, one named option axis, one Inventory row per variant, variant-level
+reports, ≤ 20 variants with group image + optional override, ≥ 2 variants on creation and empty
+groups allowed.

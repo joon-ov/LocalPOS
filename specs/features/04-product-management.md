@@ -1,6 +1,6 @@
 # Feature 04 — Product Management
 
-**Module:** R-04 · **Version:** 1.1 · **Status:** Approved (M2 implemented)
+**Module:** R-04 · **Version:** 1.3 · **Status:** Approved (M2 implemented; OQ-42 resolved by R-13)
 **Depends on:** categories, image handling · **Used by:** Sales, Inventory, Reports
 **Related:** `ui-design.md §7.4`, `database-design.md §3`
 
@@ -20,8 +20,9 @@ editing a product never rewrites history.
 **In:** product list/search/filter, create, edit, archive/restore, delete-if-unused (Admin), image
 import/remove, category create/rename/archive, initial stock on creation.
 
-**Out:** bulk import/CSV, variants, modifiers, bundles, per-product tax, supplier and purchase-order
-data, price history, barcode fields (SKU is not a barcode integration).
+**Out:** bulk import/CSV, modifiers, bundles, per-product tax, supplier and purchase-order
+data, price history, barcode fields (SKU is not a barcode integration). (Single-axis product
+variants are specified in R-13 / `13-product-variants.md`.)
 
 ## 3. Actors and permissions
 
@@ -148,8 +149,9 @@ Creating a product can create a category inline without leaving the form.
 
 ## 11. Out of scope
 
-CSV/bulk import, variants and modifiers, bundles, per-product tax categories, supplier data,
-purchase orders, price history, barcode/QR generation or scanning, stock reservations.
+CSV/bulk import, modifiers, multi-axis option matrices, bundles, per-product tax categories,
+supplier data, purchase orders, price history, barcode/QR generation or scanning, stock
+reservations. (Single-axis variants are R-13.)
 
 ## 12. Open questions
 
@@ -157,6 +159,11 @@ purchase orders, price history, barcode/QR generation or scanning, stock reserva
 - **OQ-18** Should archived products be sellable if explicitly searched in Sales? Proposed: no.
 - **OQ-19** Is an initial-stock field on creation acceptable, or must stock start at 0 and require an
   Inventory adjustment? Proposed: allow initial stock (faster onboarding), recorded as `INITIAL`.
+- **OQ-42** *(Resolved 2026-12-25)* How should a product sold in different sizes (e.g. Small /
+  Medium / Large) be handled? **Named product variant groups** (R-13,
+  `13-product-variants.md` 1.1, ADR-015): one `product_groups` row plus one `products` row per
+  variant, each with its own SKU, price and independent stock/ledger. OQ-43…OQ-49 are also
+  resolved in that spec.
 
 ## 13. Test notes
 
@@ -173,3 +180,5 @@ purchase orders, price history, barcode/QR generation or scanning, stock reserva
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
 | 1.1 | 2026-12-10 | M2 implementation sync: stored images are WebP with longest side ≤ 2000 px and a 300×300 WebP thumbnail; loaded through the app-private scheme |
+| 1.2 | 2026-12-24 | Recorded OQ-42 on products sold in different sizes. No behavior change; separate products per size remain the v1 approach. |
+| 1.3 | 2026-12-25 | OQ-42 resolved by approved R-13 variant groups; §2 and §11 wording updated to exclude only modifiers and multi-axis matrices. |

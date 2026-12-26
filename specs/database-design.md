@@ -1,6 +1,6 @@
 # Database Design — POS System
 
-**Version:** 1.0 (proposed) · **Engine:** SQLite 3 (file `pos.sqlite`, WAL) · **Access:** main process only
+**Version:** 1.2 (R-13 extension approved 2026-12-25) · **Engine:** SQLite 3 (file `pos.sqlite`, WAL) · **Access:** main process only
 **Related:** `architecture.md §5–§7`, `docs/02-decisions.md` ADR-002/003/006/011
 
 ---
@@ -451,3 +451,25 @@ Values are stored as text and parsed by the typed accessor. Unknown keys are pre
 
 Projected database after a year: well under 250 MB including indexes; SQLite handles this trivially.
 Retention is indefinite; the UI provides filters and pagination, and reports use date ranges.
+
+## 11. Approved extension — product variant groups (R-13, M11)
+
+See `specs/features/13-product-variants.md §6`, ADR-015 and
+`specs/review/variants-amendment-proposal.md`. Approved 2026-12-25:
+
+- New `product_groups` table (`id`, `name`, `option_axis`, `category_id`, `image_path`,
+  `thumb_path`, `is_active`, `created_at`, `updated_at`) with
+  `uq_product_groups_name (name COLLATE NOCASE)`.
+- Three nullable columns on `products`: `group_id REFERENCES product_groups(id) ON DELETE RESTRICT`,
+  `variant_label`, `variant_position`, with
+  `uq_products_group_variant (group_id, variant_label COLLATE NOCASE) WHERE group_id IS NOT NULL`.
+- Forward-only migration `003_product_variant_groups.sql` backfills nothing; existing products have
+  `group_id IS NULL`, and all `sale_items`, `inventory_movements` and `audit_log` rows are untouched.
+- Invariant I-01 continues to hold per `products.id` (each variant is a product row);
+  `sale_items.product_id` and `inventory_movements.product_id` need no schema change.
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 2026-12-09 | Initial database design for Phase 3 review |
+| 1.1 | 2026-12-24 | Recorded proposed R-13 variant-group extension (§11). Pending approval; approved DDL unchanged. |
+| 1.2 | 2026-12-25 | R-13 variant-group extension approved (§11); forward-only migration `003_product_variant_groups.sql` authorized. |

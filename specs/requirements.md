@@ -1,6 +1,6 @@
 # Requirements — POS System
 
-**Version:** 1.1 (R-12 amendment approved 2026-12-21) · **Status:** Approved with scoped updater exception · **Companion:** `constitution.md`
+**Version:** 1.3 (R-13 amendment approved 2026-12-25) · **Status:** Approved with scoped updater exception · **Companion:** `constitution.md`
 
 ---
 
@@ -190,6 +190,19 @@ module's commitments; the feature spec states the testable detail.
 - macOS: status and release-page link only; no in-app download/install until signing is approved.
 - Dev builds report `unavailable`; no update traffic leaves a development session.
 
+### R-13 — Product Variants *(approved 2026-12-25; M11)*
+
+- Group one item's sellable options (e.g. Small / Medium / Large) under a shared name, category and
+  default image, with one named option axis.
+- Each variant is an individually SKU'd, priced, costed and stock-tracked product row with its own
+  append-only ledger; sale lines snapshot the `<group> (<variant>)` name and variant SKU.
+- Cashiers sell variants using the unchanged three-column Sales layout; Managers/Admins create,
+  edit, archive and restore groups and variants under the unchanged permission matrix.
+- Forward-only migration adds `product_groups` and nullable columns on `products`; existing rows,
+  sales, receipts and movements are not rewritten.
+- Full behavior, validation and open questions OQ-42…OQ-49:
+  `specs/features/13-product-variants.md` and `specs/review/variants-amendment-proposal.md`.
+
 ## 6. Cross-cutting requirements
 
 | # | Requirement |
@@ -266,6 +279,11 @@ behavior:
 - **OQ-UP-01** Periodic re-check while the app stays open — deferred; v1 checks once at packaged startup and on Admin action.
 - **OQ-UP-02** macOS full in-app install — deferred until an Apple Developer ID/notarization budget is approved.
 - **OQ-UP-03** Staged/forced rollouts — out of scope; every published latest release is offered.
+- **OQ-42…OQ-49** Product variant handling — **resolved 2026-12-25** in
+  `specs/features/13-product-variants.md §12`: one card per variant (one-click add), independent
+  per-variant stock/ledger, one named option axis, one Inventory row per variant, variant-level
+  reports, ≤ 20 variants with group image + optional override, ≥ 2 on create and empty groups
+  allowed.
 
 ## 11. Traceability
 
@@ -283,6 +301,7 @@ behavior:
 | User Management | R-10 | `features/10-user-management.md` |
 | System Settings | R-11 | `features/11-system-settings.md` |
 | Application Updates | R-12 | `features/12-auto-update.md` |
+| Product Variants | R-13 | `features/13-product-variants.md` |
 
 The full requirement → acceptance-criterion matrix is in `specs/review/traceability.md`.
 
@@ -304,3 +323,5 @@ The full requirement → acceptance-criterion matrix is in `specs/review/traceab
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial requirements set for review |
 | 1.1 | 2026-12-21 | Approved R-12 amendment (ADR-014): zero-cost GitHub Releases updater; Windows auto-update, macOS notify-only; NFR-15 added |
+| 1.2 | 2026-12-24 | Proposed R-13 (Product Variants) module commitment and OQ-42…OQ-49 pointer. Pending owner approval; approved v1 scope unchanged. |
+| 1.3 | 2026-12-25 | Approved R-13 amendment (M11) with OQ-42…OQ-49 resolved; no change to Art. 2, locked Sales layout or permission matrix. |

@@ -15,6 +15,7 @@ import { AuditService } from './services/audit.service'
 import { SessionService } from './services/session.service'
 import { AuthService } from './services/auth.service'
 import { CategoryService } from './services/category.service'
+import { ProductGroupService } from './services/group.service'
 import { ProductService } from './services/product.service'
 import { InventoryService } from './services/inventory.service'
 import { SaleService } from './services/sale.service'
@@ -316,6 +317,7 @@ if (!gotLock) {
     const images = new ImageService(userData, transcoder)
     const categories = new CategoryService(opened.db, audit)
     const products = new ProductService(opened.db, opened.settings, audit, images)
+    const groups = new ProductGroupService(opened.db, opened.settings, audit, images, products)
     const inventory = new InventoryService(opened.db, audit)
     const sales = new SaleService(opened.db, opened.settings, audit)
     const salesExport = new SalesCsvExportService({
@@ -502,6 +504,7 @@ if (!gotLock) {
       audit,
       categories,
       products,
+      groups,
       images,
       inventory,
       sales,

@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import type { Category, Product } from '@shared/types'
 import { formatCentavos } from '@shared/money'
+import { gridVariantName } from '@shared/variants'
 import { ProductImage } from '../../components/ProductImage'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -187,7 +188,7 @@ export function ProductGrid({
                   />
                   <div className="flex flex-1 flex-col gap-1 p-2">
                     <p className="line-clamp-2 text-xs font-semibold leading-snug text-ink-900">
-                      {product.name}
+                      {gridVariantName(product.name, product.groupName, product.variantLabel)}
                     </p>
                     <p className="mt-auto text-sm font-bold tabular-nums text-brand-800">
                       {formatCentavos(product.priceCentavos)}

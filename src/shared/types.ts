@@ -7,6 +7,10 @@ import type {
   CategorySetActiveInput,
   CategoryUpdateInput,
   ChangePasswordInput,
+  GroupCreateInput,
+  GroupIdInput,
+  GroupUpdateInput,
+  GroupsListInput,
   ImagePickInput,
   InventoryAdjustInput,
   InventoryListInput,
@@ -30,6 +34,8 @@ import type {
   SaleVoidInput,
   SettingsUpdateInput,
   SetupInput,
+  VariantCreateInput,
+  VariantUpdateInput,
   UserCreateInput,
   UserListInput,
   UserResetPasswordInput,
@@ -150,6 +156,11 @@ export interface Product {
   stockState: StockState
   createdAt: string
   updatedAt: string
+  /** Present on variant rows (R-13); null on standalone products. */
+  groupId?: string | null
+  groupName?: string | null
+  variantLabel?: string | null
+  variantPosition?: number
 }
 
 /** Compact projection for the Sales grid (feature 04 §7). */
@@ -164,6 +175,24 @@ export interface ProductCard {
   stockQty: number
   tracked: boolean
   stockState: StockState
+  groupId?: string | null
+  groupName?: string | null
+  variantLabel?: string | null
+}
+
+/** Non-sellable group of sellable variant products (feature 13 §7). */
+export interface ProductGroup {
+  id: string
+  name: string
+  optionAxis: string
+  categoryId: string
+  categoryName: string
+  imagePath: string | null
+  thumbPath: string | null
+  isActive: boolean
+  variants: Product[]
+  createdAt: string
+  updatedAt: string
 }
 
 export interface ImportedImage {
@@ -628,6 +657,18 @@ export interface PosApi {
   productsDelete(input: ProductIdInput): Promise<Result<OkResult>>
 
   pickAndImportImage(input?: ImagePickInput): Promise<Result<ImagePickResult>>
+
+  groupsList(input: GroupsListInput): Promise<Result<ProductGroup[]>>
+  groupsGet(input: GroupIdInput): Promise<Result<ProductGroup>>
+  groupsCreate(input: GroupCreateInput): Promise<Result<ProductGroup>>
+  groupsUpdate(input: GroupUpdateInput): Promise<Result<ProductGroup>>
+  groupsArchive(input: GroupIdInput): Promise<Result<ProductGroup>>
+  groupsRestore(input: GroupIdInput): Promise<Result<ProductGroup>>
+  groupsDelete(input: GroupIdInput): Promise<Result<OkResult>>
+  variantCreate(input: VariantCreateInput): Promise<Result<Product>>
+  variantUpdate(input: VariantUpdateInput): Promise<Result<Product>>
+  variantArchive(input: ProductIdInput): Promise<Result<Product>>
+  variantRestore(input: ProductIdInput): Promise<Result<Product>>
 
   inventoryList(input: InventoryListInput): Promise<Result<InventoryListResult>>
   inventoryMovements(input: InventoryMovementsInput): Promise<Result<InventoryMovementPage>>

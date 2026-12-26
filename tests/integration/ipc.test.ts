@@ -15,6 +15,7 @@ import type { Result, Session } from '../../src/shared/types'
 import { AuditService } from '../../src/main/services/audit.service'
 import { AuthService } from '../../src/main/services/auth.service'
 import { CategoryService } from '../../src/main/services/category.service'
+import { ProductGroupService } from '../../src/main/services/group.service'
 import { ImageService } from '../../src/main/services/image.service'
 import type { ImageTranscoder } from '../../src/main/services/image.service'
 import { InventoryService } from '../../src/main/services/inventory.service'
@@ -106,6 +107,7 @@ beforeEach(() => {
   const images = new ImageService(mkdtempSync(join(tmpdir(), 'pos-ipc-images-')), unusedTranscoder)
   const categories = new CategoryService(db, audit)
   const products = new ProductService(db, settings, audit, images)
+  const groups = new ProductGroupService(db, settings, audit, images, products)
   const inventory = new InventoryService(db, audit)
   const sales = new SaleService(db, settings, audit)
   const salesExport = {
@@ -134,6 +136,7 @@ beforeEach(() => {
     audit,
     categories,
     products,
+    groups,
     images,
     inventory,
     sales,
@@ -178,6 +181,13 @@ describe('IPC guard pipeline', () => {
         'categories.list',
         'categories.setActive',
         'categories.update',
+        'groups.archive',
+        'groups.create',
+        'groups.delete',
+        'groups.get',
+        'groups.list',
+        'groups.restore',
+        'groups.update',
         'images.pickAndImport',
         'inventory.adjust',
         'inventory.list',
@@ -226,6 +236,10 @@ describe('IPC guard pipeline', () => {
         'users.resetPassword',
         'users.setActive',
         'users.update',
+        'variant.archive',
+        'variant.create',
+        'variant.restore',
+        'variant.update',
       ].sort(),
     )
   })

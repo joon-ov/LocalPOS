@@ -1,6 +1,6 @@
 # Requirement Traceability Matrix
 
-**Version:** 1.6 (through M10 R-12 amendment) · **Update rule:** every milestone adds the concrete
+**Version:** 1.8 (through M11 implementation; all R-13 criteria verified) · **Update rule:** every milestone adds the concrete
 test name that proves each in-scope acceptance criterion, and the status is changed only when that
 test passes.
 
@@ -27,7 +27,8 @@ Legend — **Status:** `Spec` = specified only · `Test` = test written · `Pass
 | User Management | R-10 | `features/10` | FR-USER-01…15 | 12 | I, E | M8 |
 | System Settings | R-11 | `features/11` | FR-SET-01…19 | 13 | U, I, E | M8 |
 | Application Updates | R-12 | `features/12` | FR-UPD-01…12 | 10 | U, I, M | M10 |
-| **Total** | | | **209 FR** | **154 AC** | | |
+| Product Variants | R-13 | `features/13` | FR-VAR-01…20 | 11 | U, I, E | M11 |
+| **Total** | | | **229 FR** | **165 AC** | | |
 
 ## 2. Critical acceptance criteria → proving test (seed rows)
 
@@ -146,6 +147,17 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | AC-UPD-08 | Workflow publishes metadata and rejects mismatched tags | `.github/workflows/release.yml` tag check + Windows/macOS publish jobs; local `dist --win/--mac` produced `latest.yml`, `latest-mac.yml`, blockmaps | M | Manual (CI publish not run) |
 | AC-UPD-09 | Renderer network block/CSP unchanged; sole updater import | `compliance.test.ts` “makes no POS network request and confines the updater to its adapter”; `webRequest` block untouched | U/M | Pass |
 | AC-UPD-10 | Locked Sales layout unchanged | `sales.spec.ts` `expectLockedColumns` at 1180/1920 | E | Pass |
+| AC-VAR-01 | Create group with three variants; unique SKUs, `INITIAL` movements, stock | `variants.test.ts` "writes one group row, three variant rows, INITIAL movements and audits in one transaction"; `variants.spec.ts` "sells two product variants…" (UI create) | I/E | Pass |
+| AC-VAR-02 | Duplicate SKU or variant label rejected with inline message, writes nothing | `variants.test.ts` "rejects a duplicate SKU against a standalone product and writes nothing", "rejects duplicate variant labels case-insensitively with an inline field error"; `variants.test.ts` "leaves uniqueness conflicts to the main-process service…" | U/I | Pass |
+| AC-VAR-03 | Selling two sizes decrements each independently; snapshots and receipt | `variants.test.ts` "decrements two variants independently…"; `variants.spec.ts` "sells two product variants…" (preview + PDF/PNG DTO + DB snapshots) | I/E | Pass |
+| AC-VAR-04 | Void restores each variant's exact quantity, one `VOID_RETURN` per variant | `variants.test.ts` "decrements two variants independently and restores exact quantities on void"; `variants.spec.ts` void stage (`VOID_RETURN` per SKU) | I/E | Pass |
+| AC-VAR-05 | Group name / variant price edit does not alter sale lines or receipts | `variants.test.ts` "group rename and variant repricing do not alter sale lines" | I | Pass |
+| AC-VAR-06 | Group archive hides variants from Sales grid; restore needs active category | `variants.test.ts` "archives all variants with the group and requires an active category on restore" | I | Pass |
+| AC-VAR-07 | Locked Sales layout, permission matrix, centavos unchanged | `variants.spec.ts` `expectLockedColumns` at 1180×720; `ipc.test.ts` "enforces the role list for a channel"; `variants.test.ts` permission matrix; `compliance.test.ts` | E/U/I | Pass |
+| AC-VAR-08 | I-01 holds per variant after create, sale, adjustment and void | `variants.test.ts` `assertI01` across group creation, sales, void and variant creation | I | Pass |
+| AC-VAR-09 | v1 DB migration preserves all rows; existing installs unchanged | `migrations.test.ts` "applies every migration and records it"; `variants.test.ts` "preserves all existing rows, receipts and ledger rows and gets migrated only once" | I | Pass |
+| AC-VAR-10 | Group/variant operations audited; Cashier IPC calls `FORBIDDEN` | `variants.test.ts` "returns FORBIDDEN for Cashiers on every group/variant write channel", "allows authenticated reads and records group/variant audits"; `ipc.test.ts` channel list | I | Pass |
+| AC-VAR-11 | No hardware API, POS network call or new dependency | `compliance.test.ts`; `variants.spec.ts` external-request assertion (no HTTP(S) traffic) | U/E | Pass |
 
 ## 3. Non-functional requirement coverage
 
@@ -212,6 +224,7 @@ per-AC list is expanded in this file as each milestone is built; a criterion may
 | M8 | 25 (users + settings) | — | — | |
 | M9 | all 144 regression | — | — | |
 | M10 | 10 (updates R-12) | 8 | 0 | ADR-014 amendment; AC-UPD-02 and AC-UPD-08 are documented manual checks (packaged startup + CI publish). `typecheck`, `lint`, 305 unit/integration tests, build, 18 E2E tests, and local win/mac artifacts with `latest.yml`/`latest-mac.yml` verified. |
+| M11 | 11 (variants R-13) | 11 | 0 | **Complete** (2026-12-26) — see `specs/review/m11-report.md`; Art. 9 amendment and ADR-015 approved, locked layout/permissions unchanged. |
 
 ## 7. M0 infrastructure evidence (no acceptance criteria)
 

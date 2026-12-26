@@ -106,8 +106,8 @@ test('settings tax change applies to new sales only', async () => {
     await expect(window.getByText('Category created')).toBeVisible()
     await catDialog.getByRole('button', { name: 'Done' }).click()
 
-    await window.getByRole('button', { name: 'New product' }).first().click()
-    const form = window.getByRole('dialog', { name: 'New product' })
+    await window.getByRole('button', { name: 'New product', exact: true }).first().click()
+    const form = window.getByRole('dialog', { name: 'New product', exact: true })
     await form.getByLabel('Name').fill('Iced Tea')
     await form.getByLabel('SKU').fill('DRK-001')
     await form.getByLabel('Category').selectOption({ label: 'Drinks' })

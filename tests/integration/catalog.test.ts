@@ -12,6 +12,7 @@ import type { ProductCreateInput } from '../../src/shared/schemas'
 import { AuditService } from '../../src/main/services/audit.service'
 import { AuthService } from '../../src/main/services/auth.service'
 import { CategoryService } from '../../src/main/services/category.service'
+import { ProductGroupService } from '../../src/main/services/group.service'
 import { ImageService } from '../../src/main/services/image.service'
 import type { ImageTranscoder } from '../../src/main/services/image.service'
 import { InventoryService } from '../../src/main/services/inventory.service'
@@ -122,6 +123,7 @@ beforeEach(() => {
   images = new ImageService(userData, unusedTranscoder)
   categories = new CategoryService(db, audit)
   products = new ProductService(db, settings, audit, images)
+  const groups = new ProductGroupService(db, settings, audit, images, products)
   insertUser(ACTOR.id, 'ADMIN')
   insertUser('u-cashier', 'CASHIER')
 
@@ -134,6 +136,7 @@ beforeEach(() => {
     audit,
     categories,
     products,
+    groups,
     images,
     inventory: new InventoryService(db, audit),
     sales,
