@@ -18,6 +18,7 @@ import type { Actor } from '../../src/main/services/actor'
 import { AuditService } from '../../src/main/services/audit.service'
 import { AuthService } from '../../src/main/services/auth.service'
 import { CategoryService } from '../../src/main/services/category.service'
+import { ProductGroupService } from '../../src/main/services/group.service'
 import { ImageService } from '../../src/main/services/image.service'
 import type { ImageTranscoder } from '../../src/main/services/image.service'
 import { InventoryService } from '../../src/main/services/inventory.service'
@@ -140,6 +141,7 @@ beforeEach(() => {
   const images = new ImageService(mkdtempSync(join(tmpdir(), 'pos-inventory-')), unusedTranscoder)
   categories = new CategoryService(db, audit)
   products = new ProductService(db, settings, audit, images)
+  const groups = new ProductGroupService(db, settings, audit, images, products)
   inventory = new InventoryService(db, audit)
   insertUser(ACTOR.id, 'ADMIN')
   insertUser(MANAGER.id, 'MANAGER')
@@ -154,6 +156,7 @@ beforeEach(() => {
     audit,
     categories,
     products,
+    groups,
     images,
     inventory,
     sales,
@@ -175,6 +178,7 @@ beforeEach(() => {
     }),
     users: {} as never,
     backup: {} as never,
+    updates: {} as never,
     logger,
     trustedOrigins: ['file:///app/out/renderer/'],
     appVersion: '0.0.0-test',

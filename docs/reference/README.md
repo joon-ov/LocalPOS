@@ -19,8 +19,10 @@ Until the reference image is supplied:
 - **Product images:** use a local branded placeholder asset (`assets/images/product-placeholder.*`,
   created at M0/M2) showing a neutral product silhouette on a teal-tinted background. Missing or
   unreadable product images also fall back to this same placeholder.
-- **Store logo:** no default logo file is bundled as a real brand mark. The UI/receipt renders a
-  typographic store-name header when no logo is configured (per `ui-design.md §6.5` / feature 07).
+- **Store logo:** no default logo file is bundled. The built-in `₱` POS brand tile is the default
+  mark in the app top bar, Settings preview and receipt header (OQ-41, `11-system-settings` 1.2).
+  An uploaded logo replaces it at `userData/images/branding/logo.webp`; removing the logo deletes
+  that file and restores the `₱` mark.
 - **Demo/training images:** if demo seed data is loaded, it uses the same local placeholder (no
   remote images, no stock-photo downloads).
 

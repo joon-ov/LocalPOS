@@ -40,6 +40,10 @@ interface ProductRow {
   is_active: number
   created_at: string
   updated_at: string
+  group_id: string | null
+  group_name: string | null
+  variant_label: string | null
+  variant_position: number
 }
 
 const SELECT_PRODUCT = `
@@ -47,9 +51,11 @@ const SELECT_PRODUCT = `
          c.is_active AS category_active,
          p.price_centavos, p.cost_centavos, p.image_path, p.thumb_path,
          p.track_inventory, p.stock_qty, p.low_stock_threshold, p.is_active,
-         p.created_at, p.updated_at
+         p.created_at, p.updated_at,
+         p.group_id, g.name AS group_name, p.variant_label, p.variant_position
     FROM products p
-    JOIN categories c ON c.id = p.category_id`
+    JOIN categories c ON c.id = p.category_id
+    LEFT JOIN product_groups g ON g.id = p.group_id`
 
 function toProduct(row: ProductRow): Product {
   const tracked = Number(row.track_inventory) === 1
@@ -72,6 +78,10 @@ function toProduct(row: ProductRow): Product {
     stockState: computeStockState(tracked, stockQty, threshold),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    groupId: row.group_id,
+    groupName: row.group_name,
+    variantLabel: row.variant_label,
+    variantPosition: Number(row.variant_position),
   }
 }
 
@@ -215,6 +225,9 @@ export class ProductService {
   update(input: ProductUpdateInput, actor: Actor): Product {
     const existing = this.findById(input.id)
     if (!existing) throw new AppError('NOT_FOUND', 'That product could not be found.')
+    if (existing.group_id) {
+      throw validationError('Edit variants through their product group.', 'id')
+    }
 
     const name = input.name.trim()
     const sku = normalizeSku(input.sku)
@@ -317,6 +330,14 @@ export class ProductService {
 
     if (input.active) {
       this.assertCategoryActive(existing.category_id)
+      if (existing.group_id) {
+        const group = this.db
+          .prepare('SELECT is_active FROM product_groups WHERE id = ?')
+          .get<{ is_active: number }>(existing.group_id)
+        if (!group || Number(group.is_active) !== 1) {
+          throw new AppError('CONFLICT', 'Restore the product group first.')
+        }
+      }
     }
 
     const timestamp = new Date().toISOString()

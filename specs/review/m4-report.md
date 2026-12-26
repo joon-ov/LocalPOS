@@ -100,6 +100,8 @@ Exit criteria check:
   exists; the immutable receipt is already visible in the right column.
 - **The receipt logo slot uses branded initials** until `store.logoPath` is managed in Settings
   (M8). The rest of the header comes from settings now.
+  *Superseded 2026-12-23:* the shared `StoreLogo` renders the uploaded logo or the default `₱` POS
+  mark (`03-sales-pos-interface` 1.2, `07-digital-receipt` 1.2, `11-system-settings` 1.2).
 - **The Sales screen keeps an accessible `<h1>` without touching the locked layout.** The heading is
   visually hidden (`sr-only`) inside the grid, consistent with the top-bar screen title and existing
   screen-level `h1` conventions.

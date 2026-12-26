@@ -7,6 +7,10 @@ import type {
   CategorySetActiveInput,
   CategoryUpdateInput,
   ChangePasswordInput,
+  GroupCreateInput,
+  GroupIdInput,
+  GroupUpdateInput,
+  GroupsListInput,
   ImagePickInput,
   InventoryAdjustInput,
   InventoryListInput,
@@ -30,6 +34,8 @@ import type {
   SaleVoidInput,
   SettingsUpdateInput,
   SetupInput,
+  VariantCreateInput,
+  VariantUpdateInput,
   UserCreateInput,
   UserListInput,
   UserResetPasswordInput,
@@ -51,11 +57,45 @@ export interface AppInfo {
   platform: string
   isPackaged: boolean
   storeName: string
+  /** Managed relative logo path, or '' when the default POS mark is shown. */
+  storeLogoPath: string
 }
 
 export interface OnboardingStatus {
   needsSetup: boolean
 }
+
+/** R-12 update state machine (ADR-014). */
+export type UpdateState =
+  | 'unavailable'
+  | 'checking'
+  | 'up-to-date'
+  | 'available'
+  | 'manual'
+  | 'downloading'
+  | 'downloaded'
+  | 'error'
+
+export interface UpdateProgress {
+  percent: number
+  transferred: number
+  total: number
+}
+
+export interface UpdateStatus {
+  state: UpdateState
+  currentVersion: string
+  availableVersion: string | null
+  progress: UpdateProgress | null
+  message: string | null
+  releaseUrl: string
+  canDownload: boolean
+  canInstall: boolean
+  checkedAt: string | null
+}
+
+/** Pushed from main whenever the update state changes. */
+export type UpdateEvent = { type: 'status'; status: UpdateStatus }
 
 export interface SessionUser {
   id: string
@@ -116,6 +156,11 @@ export interface Product {
   stockState: StockState
   createdAt: string
   updatedAt: string
+  /** Present on variant rows (R-13); null on standalone products. */
+  groupId?: string | null
+  groupName?: string | null
+  variantLabel?: string | null
+  variantPosition?: number
 }
 
 /** Compact projection for the Sales grid (feature 04 §7). */
@@ -130,6 +175,24 @@ export interface ProductCard {
   stockQty: number
   tracked: boolean
   stockState: StockState
+  groupId?: string | null
+  groupName?: string | null
+  variantLabel?: string | null
+}
+
+/** Non-sellable group of sellable variant products (feature 13 §7). */
+export interface ProductGroup {
+  id: string
+  name: string
+  optionAxis: string
+  categoryId: string
+  categoryName: string
+  imagePath: string | null
+  thumbPath: string | null
+  isActive: boolean
+  variants: Product[]
+  createdAt: string
+  updatedAt: string
 }
 
 export interface ImportedImage {
@@ -138,6 +201,9 @@ export interface ImportedImage {
 }
 
 export type ImagePickResult = { cancelled: true } | ({ cancelled: false } & ImportedImage)
+
+/** Store logo import has no product thumbnail. */
+export type LogoPickResult = { cancelled: true } | { cancelled: false; imagePath: string }
 
 // ------------------------------------------------------------
 // M3 — inventory DTOs (feature 05 §7)
@@ -213,12 +279,13 @@ export interface AdjustStockResult {
 // M4 — sales DTOs (feature 03 §7)
 // ------------------------------------------------------------
 
-/** Store header for the live receipt preview. Logo rendering is deferred. */
+/** Store header for the live receipt preview. */
 export interface SalesStoreProfile {
   name: string
   address: string
   contact: string
   tin: string
+  logoPath: string
   receiptFooter: string
 }
 
@@ -569,6 +636,14 @@ export interface PosApi {
   /** Subscribe to forced session endings. Returns an unsubscribe function. */
   onSessionEvent(handler: (event: SessionEvent) => void): () => void
 
+  updatesStatus(): Promise<Result<UpdateStatus>>
+  updatesCheck(): Promise<Result<UpdateStatus>>
+  updatesDownload(): Promise<Result<UpdateStatus>>
+  updatesInstall(): Promise<Result<OkResult>>
+  updatesOpenRelease(): Promise<Result<OkResult>>
+  /** Subscribe to update status changes. Returns an unsubscribe function. */
+  onUpdateStatus(handler: (event: UpdateEvent) => void): () => void
+
   categoriesList(input: CategoriesListInput): Promise<Result<Category[]>>
   categoriesCreate(input: CategoryCreateInput): Promise<Result<Category>>
   categoriesUpdate(input: CategoryUpdateInput): Promise<Result<Category>>
@@ -582,6 +657,18 @@ export interface PosApi {
   productsDelete(input: ProductIdInput): Promise<Result<OkResult>>
 
   pickAndImportImage(input?: ImagePickInput): Promise<Result<ImagePickResult>>
+
+  groupsList(input: GroupsListInput): Promise<Result<ProductGroup[]>>
+  groupsGet(input: GroupIdInput): Promise<Result<ProductGroup>>
+  groupsCreate(input: GroupCreateInput): Promise<Result<ProductGroup>>
+  groupsUpdate(input: GroupUpdateInput): Promise<Result<ProductGroup>>
+  groupsArchive(input: GroupIdInput): Promise<Result<ProductGroup>>
+  groupsRestore(input: GroupIdInput): Promise<Result<ProductGroup>>
+  groupsDelete(input: GroupIdInput): Promise<Result<OkResult>>
+  variantCreate(input: VariantCreateInput): Promise<Result<Product>>
+  variantUpdate(input: VariantUpdateInput): Promise<Result<Product>>
+  variantArchive(input: ProductIdInput): Promise<Result<Product>>
+  variantRestore(input: ProductIdInput): Promise<Result<Product>>
 
   inventoryList(input: InventoryListInput): Promise<Result<InventoryListResult>>
   inventoryMovements(input: InventoryMovementsInput): Promise<Result<InventoryMovementPage>>
@@ -617,7 +704,7 @@ export interface PosApi {
 
   settingsGet(): Promise<Result<SettingsDTO>>
   settingsUpdate(input: SettingsUpdateInput): Promise<Result<SettingsDTO>>
-  settingsPickLogo(): Promise<Result<ImagePickResult>>
+  settingsPickLogo(): Promise<Result<LogoPickResult>>
   settingsBackupCreate(): Promise<Result<BackupCreateResult>>
   settingsRestore(): Promise<Result<RestoreResult>>
   settingsDiagnostics(): Promise<Result<DiagnosticsDTO>>

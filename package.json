@@ -1,6 +1,6 @@
 {
   "name": "pos-system",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Offline GUI-based Point-of-Sale system (Electron + React + SQLite)",
   "private": true,
   "author": "POS Project",
@@ -16,9 +16,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
-    "dist": "npm run build && electron-builder"
+    "dist": "npm run build && electron-builder",
+    "publish": "npm run build && electron-builder --publish always"
   },
   "dependencies": {
+    "electron-updater": "6.8.11",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.7",

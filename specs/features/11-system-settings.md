@@ -1,6 +1,6 @@
 # Feature 11 — System Settings
 
-**Module:** R-11 · **Version:** 1.1 · **Status:** Implemented (M8)
+**Module:** R-11 · **Version:** 1.2 · **Status:** Implemented (M8; logo display amendment 2026-12-23)
 **Depends on:** settings store, backup, auth · **Affects:** sales, receipts, reports, security
 **Related:** `ui-design.md §7.9`, `database-design.md §9`, `architecture.md §10` (typed keys)
 
@@ -48,7 +48,7 @@ license/activation.
 | ID | Requirement |
 |---|---|
 | FR-SET-01 | Store name (required, 1–80), address (≤ 200, 3 lines), contact (≤ 60), TIN (≤ 30), logo (png/jpg/webp ≤ 2 MB) and receipt footer (≤ 200, 3 lines) are editable and used immediately. |
-| FR-SET-02 | Uploading a logo validates, re-encodes, stores it in `userData/images/branding`, and shows a preview; Remove reverts to the typographic header. |
+| FR-SET-02 | Uploading a logo validates (PNG/JPG/WebP, ≤ 2 MB, ≤ 4000 px per side), re-encodes to WebP, and stores it at `userData/images/branding/logo.webp`. It is displayed in the Settings preview, the app top bar, and the receipt header (draft, final and exported). Remove deletes the file and restores the default `₱` POS mark. |
 | FR-SET-03 | The receipt footer is rendered as plain text (no HTML/links) and appears on draft, final and exported receipts. |
 
 ### 4.2 Tax and discounts
@@ -94,12 +94,15 @@ license/activation.
 4. Save → toast "Settings saved. Applied to new sales only."
 5. The next sale uses 12%; an earlier receipt still displays the rate it used.
 
-### 5.2 Add a logo
+### 5.2 Add or remove a logo
 
-1. Store → **Upload logo** → chooses a 512×512 PNG.
-2. Preview appears; Save.
-3. The receipt preview and app header update immediately; old receipts now show the new logo (same
-   letterhead rule).
+1. Store → **Upload logo** → chooses a PNG, JPG or WebP (≤ 2 MB, ≤ 4000 px per side).
+2. The image is re-encoded to `images/branding/logo.webp` and shown immediately in the Settings
+   preview; Save persists `store.logoPath = 'images/branding/logo.webp'`.
+3. The app top bar and receipt header update immediately (draft, final and exported receipts, same
+   letterhead rule). Old receipts show the current logo as well.
+4. **Remove** clears preview immediately; Save clears `store.logoPath`, deletes
+   `images/branding/logo.webp`, and restores the default `₱` POS mark in the top bar and receipts.
 
 ### 5.3 Backup
 
@@ -130,7 +133,7 @@ license/activation.
 | `store.address` | string | ≤ 200 | "" |
 | `store.contact` | string | ≤ 60 | "" |
 | `store.tin` | string | ≤ 30 | "" |
-| `store.logoPath` | file | png/jpg/webp ≤ 2 MB, ≤ 4000 px | null |
+| `store.logoPath` | managed relative path | `images/branding/logo.webp` only; source png/jpg/webp ≤ 2 MB, ≤ 4000 px | `""` |
 | `store.receiptFooter` | string | ≤ 200, ≤ 3 lines | "Thank you for your purchase!" |
 | `tax.enabled` | boolean | — | true |
 | `tax.rateBp` | integer | 0–5000 | 1200 |
@@ -157,7 +160,7 @@ license/activation.
 | VR-SET-02 | Tax rate accepts `12`, `12.5`, `12.50`; rejects `12.555`, negatives and > 50. |
 | VR-SET-03 | Store name cannot be blank or whitespace-only. |
 | VR-SET-04 | Footer and address are sanitized as text; HTML tags render literally or are stripped (decided: stored as plain text and rendered with `white-space: pre-wrap`). |
-| VR-SET-05 | Logo files are validated by decoding, not by extension; SVG is rejected (script risk). |
+| VR-SET-05 | Logo files are validated by magic bytes/dimensions and decoded before re-encoding, not by extension; SVG is rejected (script risk). Renderer-supplied `store.logoPath` must equal the managed `images/branding/logo.webp` and the file must exist. |
 | VR-SET-06 | Changing `security.minPasswordLength` below the current user's password length is allowed; it does not lock anyone out. |
 | VR-SET-07 | Backup restore validates the manifest checksum, SQLite integrity, and schema version ≤ the app's supported maximum. |
 | VR-SET-08 | Restore requires the exact confirmation word and a validated source; no partial replacement. |
@@ -193,6 +196,7 @@ license/activation.
 | AC-SET-11 | Diagnostics contain versions and paths but no passwords, hashes or sale payloads. |
 | AC-SET-12 | Every settings change, backup and restore is audited. |
 | AC-SET-13 | A blank or whitespace-only store name is rejected. |
+| AC-SET-14 | An uploaded logo appears in the Settings preview, app top bar and receipt header; removing it deletes the branding file and restores the default `₱` POS mark in all three places. |
 
 ## 11. Out of scope
 
@@ -209,6 +213,9 @@ user management (separate module), scheduled backups.
   No background/scheduled backups; no dashboard reminder implemented in M8.
 - **OQ-39** Should tax rate allow 0%? **Decided (M8):** yes. 0% is allowed (equivalent to no tax).
 - **OQ-40** Should the TIN be required? **Decided (M8):** optional.
+- **OQ-41** What is the default POS logo when no logo is uploaded? **Decided (2026-12-23):**
+  the existing `₱` brand tile used in the app rail. It renders as the default mark in the app top
+  bar, Settings preview and receipt header; an uploaded logo replaces it everywhere.
 
 ## 13. Test notes
 
@@ -216,7 +223,8 @@ user management (separate module), scheduled backups.
 - Integration: partial update preserves other keys; tax change does not alter sales; backup/restore
   round-trip in a temp directory; corrupt manifest and checksum mismatch rejected; audit rows.
 - E2E: change tax → new sale uses it → old receipt unchanged; backup → modify data → restore →
-  original data returns after restart.
+  original data returns after restart; upload logo → displayed in Settings preview, app top bar and
+  receipt header → persists across restart → invalid file rejected → Remove restores default mark.
 
 ## 14. Changelog
 
@@ -224,3 +232,4 @@ user management (separate module), scheduled backups.
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial specification |
 | 1.1 | 2026-12-17 | Resolved OQ-37/38/39/40; marked implemented for M8 (manual backup/restore, letterhead settings, 0% tax allowed, optional TIN). |
+| 1.2 | 2026-12-23 | Resolved OQ-41 (default `₱` POS mark); logo now stored at `images/branding/logo.webp`, displayed in app top bar, Settings preview and receipt header, and restored to default on removal; added AC-SET-14. |

@@ -17,9 +17,9 @@ async function createTrackedProduct(window: Page): Promise<void> {
   await window.getByRole('link', { name: 'Products' }).click()
   await expect(window.getByRole('heading', { level: 1, name: 'Products' })).toBeVisible()
 
-  await window.getByRole('button', { name: 'New product' }).first().click()
+  await window.getByRole('button', { name: 'New product', exact: true }).first().click()
   const form = window.getByRole('dialog')
-  await expect(form.getByRole('heading', { name: 'New product' })).toBeVisible()
+  await expect(form.getByRole('heading', { name: 'New product', exact: true })).toBeVisible()
 
   await form.getByLabel('Name').fill('Iced Latte')
   await form.getByLabel('SKU').fill('COF-001')

@@ -24,9 +24,9 @@ async function openProducts(window: Page): Promise<void> {
 }
 
 async function createProduct(window: Page, product: ProductSeed): Promise<void> {
-  await window.getByRole('button', { name: 'New product' }).first().click()
+  await window.getByRole('button', { name: 'New product', exact: true }).first().click()
   const form = window.getByRole('dialog')
-  await expect(form.getByRole('heading', { name: 'New product' })).toBeVisible()
+  await expect(form.getByRole('heading', { name: 'New product', exact: true })).toBeVisible()
 
   await form.getByLabel('Name').fill(product.name)
   await form.getByLabel('SKU').fill(product.sku)

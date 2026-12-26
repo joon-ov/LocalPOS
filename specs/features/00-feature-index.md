@@ -1,6 +1,6 @@
 # Feature Specification Index
 
-**Version:** 1.0 · Every system module has exactly one specification below.
+**Version:** 1.3 · Every system module has exactly one specification below.
 Each specification follows the same template so it can be reviewed, tested and traced consistently.
 
 ## Template
@@ -35,7 +35,9 @@ Each specification follows the same template so it can be reviewed, tested and t
 | 09 | Reports & Analytics | R-09 | [09-reports-analytics.md](09-reports-analytics.md) | 17 | 13 | M7 | Proposed |
 | 10 | User Management | R-10 | [10-user-management.md](10-user-management.md) | 15 | 12 | M8 | Proposed |
 | 11 | System Settings | R-11 | [11-system-settings.md](11-system-settings.md) | 19 | 13 | M8 | Proposed |
-| | **Total** | | | **197** | **144** | | |
+| 12 | Application Updates | R-12 | [12-auto-update.md](12-auto-update.md) | 12 | 10 | M10 | Approved |
+| 13 | Product Variants | R-13 | [13-product-variants.md](13-product-variants.md) | 20 | 11 | M11 | Approved 2026-12-25 |
+| | **Total** | | | **229** | **165** | | |
 
 ## Supporting documents
 
@@ -48,6 +50,7 @@ Each specification follows the same template so it can be reviewed, tested and t
 | `specs/ui-design.md` | Tokens, shell, **locked three-column Sales layout** |
 | `specs/implementation-plan.md` | Milestones, gates, risks, estimates |
 | `specs/review/phase-3-review.md` | Conflict analysis, compliance audit, approval questions |
+| `specs/review/variants-amendment-proposal.md` | Written amendment proposal for proposed R-13 (Art. 9) |
 | `specs/review/traceability.md` | Requirement → criterion → test matrix |
 
 ## Status legend
@@ -63,3 +66,12 @@ Each specification follows the same template so it can be reviewed, tested and t
 A behavioral change requires updating the spec's version, changelog and (if applicable) the
 traceability matrix in the same change set. Changes to locked requirements (constitution Article 2,
 the Sales layout, the permission matrix) require major-version approval.
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 2026-12-09 | Initial module index. |
+| 1.1 | 2026-12-21 | Added approved module R-12 (Application Updates) after ADR-014. |
+| 1.2 | 2026-12-24 | Added proposed module R-13 (Product Variants) and the Art. 9 amendment proposal link. Pending approval; no approved behavior change. |
+| 1.3 | 2026-12-25 | R-13 approved with OQ-42…OQ-49 resolved; M11 scheduled. |

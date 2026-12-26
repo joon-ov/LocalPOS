@@ -57,6 +57,13 @@ export const api = {
   lock: () => call(() => window.pos.lock()),
   onSessionEvent: (handler: Parameters<typeof window.pos.onSessionEvent>[0]) =>
     window.pos.onSessionEvent(handler),
+  updatesStatus: () => call(() => window.pos.updatesStatus()),
+  updatesCheck: () => call(() => window.pos.updatesCheck()),
+  updatesDownload: () => call(() => window.pos.updatesDownload()),
+  updatesInstall: () => call(() => window.pos.updatesInstall()),
+  updatesOpenRelease: () => call(() => window.pos.updatesOpenRelease()),
+  onUpdateStatus: (handler: Parameters<typeof window.pos.onUpdateStatus>[0]) =>
+    window.pos.onUpdateStatus(handler),
 
   categoriesList: (input: Parameters<typeof window.pos.categoriesList>[0]) =>
     call(() => window.pos.categoriesList(input)),
@@ -82,6 +89,29 @@ export const api = {
 
   pickAndImportImage: (input?: Parameters<typeof window.pos.pickAndImportImage>[0]) =>
     call(() => window.pos.pickAndImportImage(input)),
+
+  groupsList: (input: Parameters<typeof window.pos.groupsList>[0]) =>
+    call(() => window.pos.groupsList(input)),
+  groupsGet: (input: Parameters<typeof window.pos.groupsGet>[0]) =>
+    call(() => window.pos.groupsGet(input)),
+  groupsCreate: (input: Parameters<typeof window.pos.groupsCreate>[0]) =>
+    call(() => window.pos.groupsCreate(input)),
+  groupsUpdate: (input: Parameters<typeof window.pos.groupsUpdate>[0]) =>
+    call(() => window.pos.groupsUpdate(input)),
+  groupsArchive: (input: Parameters<typeof window.pos.groupsArchive>[0]) =>
+    call(() => window.pos.groupsArchive(input)),
+  groupsRestore: (input: Parameters<typeof window.pos.groupsRestore>[0]) =>
+    call(() => window.pos.groupsRestore(input)),
+  groupsDelete: (input: Parameters<typeof window.pos.groupsDelete>[0]) =>
+    call(() => window.pos.groupsDelete(input)),
+  variantCreate: (input: Parameters<typeof window.pos.variantCreate>[0]) =>
+    call(() => window.pos.variantCreate(input)),
+  variantUpdate: (input: Parameters<typeof window.pos.variantUpdate>[0]) =>
+    call(() => window.pos.variantUpdate(input)),
+  variantArchive: (input: Parameters<typeof window.pos.variantArchive>[0]) =>
+    call(() => window.pos.variantArchive(input)),
+  variantRestore: (input: Parameters<typeof window.pos.variantRestore>[0]) =>
+    call(() => window.pos.variantRestore(input)),
 
   inventoryList: (input: Parameters<typeof window.pos.inventoryList>[0]) =>
     call(() => window.pos.inventoryList(input)),

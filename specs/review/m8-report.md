@@ -49,5 +49,6 @@ Passed on 2026-12-17:
 
 - Dedicated M8 Playwright E2E coverage was added in `tests/e2e/settings-users.spec.ts` (user lifecycle with guards, tax change affects new sales only while old receipt remains unchanged, backup/restore smoke with relaunch). Test-only env hooks (`POS_E2E_RESTORE_DIR`, `POS_E2E_NO_RELAUNCH`) support deterministic restore E2E without native dialogs.
 - Logo files are stored through the existing managed image pipeline (`images/products/*` paths). They are included in backups because the whole `images/` directory is copied.
+- **Superseded 2026-12-23 (`11-system-settings` 1.2):** logos now live in their own `images/branding/logo.webp` served via `pos-image://branding/logo.webp`, render in the app top bar, Settings preview and receipt header, and restore the default `₱` POS mark on removal. They remain included in backups because the whole `images/` directory is copied.
 - Restore uses a safety copy and restarts the process after file replacement.
 

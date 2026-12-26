@@ -3,8 +3,10 @@ import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'reac
 import type { MouseEvent, ReactNode } from 'react'
 import { ROLE_LABELS } from '@shared/constants'
 import type { Permission } from '@shared/permissions'
+import type { UpdateState } from '@shared/types'
 import { landingRoute, useSessionStore } from '../stores/session.store'
 import { useAppStore } from '../stores/app.store'
+import { useUpdateStore } from '../stores/update.store'
 import { cartCount, useCartStore } from '../stores/cart.store'
 import { api } from '../lib/api'
 import { cn } from '../lib/cn'
@@ -12,6 +14,7 @@ import { SCREEN_TITLES, visibleNavItems } from './navigation'
 import { Badge } from '../components/ui/Badge'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { LockIcon, LogoutIcon } from '../components/ui/icons'
+import { StoreLogo } from '../components/ui/StoreLogo'
 import { DashboardScreen } from '../screens/DashboardScreen'
 import { SalesScreen } from '../screens/SalesScreen'
 import { ProductsScreen } from '../screens/ProductsScreen'
@@ -23,6 +26,15 @@ import { SettingsScreen } from '../screens/SettingsScreen'
 import { ChangePasswordScreen } from '../screens/ChangePasswordScreen'
 
 type PendingAction = { kind: 'navigate'; to: string } | { kind: 'logout' } | { kind: 'lock' }
+
+function updateBadgeLabel(state: UpdateState): string | null {
+  if (state === 'available' || state === 'downloading' || state === 'downloaded') {
+    return 'Update available'
+  }
+  if (state === 'manual') return 'Update available'
+  if (state === 'error') return 'Update check failed'
+  return null
+}
 
 function initials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean)
@@ -45,6 +57,7 @@ export function AppShell() {
   const session = useSessionStore((state) => state.session)
   const showLogin = useSessionStore((state) => state.showLogin)
   const info = useAppStore((state) => state.info)
+  const updateStatus = useUpdateStore((state) => state.status)
   const [now, setNow] = useState(() => new Date())
   const location = useLocation()
   const navigate = useNavigate()
@@ -56,6 +69,26 @@ export function AppShell() {
     const id = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(id)
   }, [])
+
+  const role = session?.user.role
+  useEffect(() => {
+    if (role !== 'ADMIN') {
+      useUpdateStore.getState().clear()
+      return
+    }
+    let cancelled = false
+    void api
+      .updatesStatus()
+      .then((status) => {
+        if (!cancelled) useUpdateStore.getState().setStatus(status)
+      })
+      .catch(() => {
+        // Update failures are logged in main; the badge stays hidden.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [role])
 
   if (!session) return null
 
@@ -169,7 +202,12 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center justify-between border-b border-line bg-surface px-5">
-          <div className="flex min-w-0 items-baseline gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <StoreLogo
+              logoPath={info?.storeLogoPath}
+              storeName={info?.storeName ?? 'POS System'}
+              className="h-9 w-9 rounded-lg text-lg"
+            />
             <span className="truncate text-sm font-medium text-ink-600">
               {info?.storeName ?? 'POS System'}
             </span>
@@ -178,6 +216,16 @@ export function AppShell() {
           </div>
 
           <div className="flex items-center gap-4">
+            {role === 'ADMIN' && updateStatus && updateBadgeLabel(updateStatus.state) && (
+              <button
+                type="button"
+                onClick={() => navigate('/settings')}
+                className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 hover:border-amber-500"
+                aria-label="Open application update settings"
+              >
+                {updateBadgeLabel(updateStatus.state)}
+              </button>
+            )}
             <time className="text-sm tabular-nums text-ink-600" dateTime={now.toISOString()}>
               {clock}
             </time>

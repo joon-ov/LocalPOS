@@ -284,13 +284,13 @@ export class BackupService {
     }
 
     try {
-      // Replace DB file
-      copyFileSync(join(folder, manifest.dbFile), this.deps.dbPath)
-      // Remove WAL/SHM sidecars if any
+      // Remove stale WAL/SHM sidecars before replacing the main DB file.
       for (const suffix of ['-wal', '-shm']) {
         const p = `${this.deps.dbPath}${suffix}`
         if (existsSync(p)) rmSync(p, { force: true })
       }
+      // Replace DB file
+      copyFileSync(join(folder, manifest.dbFile), this.deps.dbPath)
       // Replace images
       const imagesDest = this.imagesDir()
       rmSync(imagesDest, { recursive: true, force: true })

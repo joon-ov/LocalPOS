@@ -1,6 +1,6 @@
 # UI Design — POS System
 
-**Version:** 1.1 · **Status:** Approved (Sales layout locked; receipt panel actions implemented in M5) · **Governed by:** `constitution.md` Art. 2.1, 3.9
+**Version:** 1.4 · **Status:** Approved (Sales layout locked; receipt panel actions M5; update UI M10; store logo display 2026-12-23; export zoom isolation 2026-12-24) · **Governed by:** `constitution.md` Art. 2.1, 3.9
 **Locked:** The Sales screen layout in §6 is approved and may not be replaced. Changes require a major spec revision.
 
 ---
@@ -100,12 +100,16 @@ except a 1 s skeleton shimmer on loading states.
   the current role are hidden entirely.
 - Active item: `brand-700` rounded 12 px tile, white text, 3 px `brand-500` left indicator.
 - Bottom of rail: current user's initials in a circle and a logout icon.
-- **Top bar**, white, 1 px bottom border: store name (from settings) + screen title on the left;
-  live clock, role badge, user name and a **Lock** icon button on the right.
+- **Top bar**, white, 1 px bottom border: store logo (36×36), store name (from settings) + screen
+  title on the left; live clock, role badge, user name and a **Lock** icon button on the right.
+  The logo shows the uploaded `images/branding/logo.webp`, or the default `₱` brand tile
+  (`role="img"`, `aria-label="Default POS logo"`) when none is uploaded; saving Settings refreshes
+  it immediately.
 - Content area: `canvas` background, 20 px padding, max width none; screens fill the window.
-- Window: 1440×900 default, minimum **1180×720**. Below the minimum the app shows a centered
-  overlay: *"This screen needs at least 1180 × 720. Please enlarge the window."* — it does not
-  reflow into a different layout.
+- Window: 1440×900 default, minimum **1180×720**, zoom fixed at 100% (export zoom is isolated in
+  a hidden in-memory session). Below the minimum the app shows a centered overlay: *"This screen
+  needs at least 1180 × 720. Please enlarge the window."* — it does not reflow into a different
+  layout.
 
 ## 4. Component library (built in-house, no UI kit)
 
@@ -242,7 +246,7 @@ after finalize it is the immutable receipt.
 | Section | Content |
 |---|---|
 | Panel header | Title "Receipt" only. The receipt's own status row carries `DRAFT`, `PAID` or `VOIDED`. |
-| Header | Store logo (48 px, centered), store name (`h2`), address, contact, TIN — all from settings, wrapping centered |
+| Header | Store logo (48 px, centered), store name (`h2`), address, contact, TIN — all from settings, wrapping centered. The logo uses the same `StoreLogo` component as the top bar and Settings preview: uploaded WebP, or the default `₱` brand tile when absent/unreadable (no broken-image marker). |
 | Meta | Receipt number (`mono`), Date/time (local, `MMM d, yyyy · h:mm AM`), Cashier full name, Status pill |
 | Items | `qty × name` on the left, line total right; unit price in `small` under the name when qty > 1; up to the full cart, list scrolls |
 | Totals | Subtotal, Discount (with label, e.g. "Discount (5%)"), Tax (rate + inclusive note), **TOTAL** bold 18 px |
@@ -342,7 +346,9 @@ admin, self). Deactivate confirmation explains the consequence. No delete action
 ### 7.9 Settings
 
 Left sub-navigation (200 px) + form panel:
-- **Store** — name, address, contact, TIN, logo upload/remove, receipt footer (with character count).
+- **Store** — name, address, contact, TIN, logo upload/remove with a 56×56 live preview (uploaded
+  image or default `₱` brand tile; helper "PNG, JPG, or WebP. Max 2 MB, 4000 px per side."),
+  receipt footer (with character count).
 - **Tax & Discounts** — tax enabled, rate (percent input, stored as bp), prices-include-tax toggle,
   cashier discount cap (0–100%), low-stock default threshold. A live example shows a ₱100.00 item
   with the chosen tax settings.
@@ -387,9 +393,26 @@ Each panel has its own Save with dirty-state indication and a sticky footer on l
 - Replacing product cards with a plain text list.
 - Adding a print button that opens the OS print dialog.
 
-## 11. Changelog
+## 11. Application update UI (Admin only)
+
+- The app header may show a compact **Update available** badge for Admins in states `available`,
+  `manual`, `downloaded`, or `error`. It navigates to Settings; it never covers the Sales columns.
+- Settings gains an **Application update** section below Data & maintenance. It shows current and
+  available versions, a plain-language state, optional download progress text, and the allowed
+  actions: **Check now**, **Download update** (Windows), **Open release page** (macOS), and
+  **Restart to install** (Windows, after download).
+- **Restart to install** is disabled while the cart is not empty and requires a confirmation dialog
+  naming the restart. Loading states use the existing `Spinner`; errors use the existing toast plus
+  an inline message.
+- Cashiers and Managers see neither the badge nor the section. No color-only status: every state
+  has a text label.
+
+## 12. Changelog
 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-09 | Initial UI specification; Sales layout locked |
 | 1.1 | 2026-12-14 | M5 sync: status lives inside the receipt document (panel header is title-only); **Save PDF**/**Save PNG** actions below the post-sale receipt with a "Show in folder" toast; success dialog keeps New Sale/Close until **View Receipt** arrives in M6. Locked three-column layout unchanged. |
+| 1.2 | 2026-12-21 | M10 sync: Admin-only update badge and Settings section added; Sales layout unchanged. |
+| 1.3 | 2026-12-23 | Store logo display sync: shared `StoreLogo` with default `₱` mark in top bar, receipt header and Settings preview; export window waits for images before capture. Locked three-column Sales layout unchanged. |
+| 1.4 | 2026-12-24 | Export zoom isolation: main window zoom is fixed at 100% and hidden receipt export runs in an isolated session; corrupted persisted zoom levels are reset on startup. Locked three-column Sales layout unchanged. |

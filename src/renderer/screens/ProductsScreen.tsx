@@ -4,7 +4,7 @@ import { toast } from '../stores/toast.store'
 import { api, ApiError } from '../lib/api'
 import { cn } from '../lib/cn'
 import { formatCentavos } from '@shared/money'
-import type { Category, Product } from '@shared/types'
+import type { Category, Product, ProductGroup } from '@shared/types'
 import type { StockState } from '@shared/products'
 import { Card } from '../components/ui/Card'
 import { Badge } from '../components/ui/Badge'
@@ -23,6 +23,7 @@ import {
 } from '../components/ui/icons'
 import { ProductImage } from '../components/ProductImage'
 import { ProductFormModal } from './products/ProductFormModal'
+import { GroupFormModal } from './products/GroupFormModal'
 import { CategoriesDialog } from './products/CategoriesDialog'
 
 type StatusFilter = 'active' | 'archived' | 'all'
@@ -39,12 +40,19 @@ interface PendingAction {
   product: Product
 }
 
+interface PendingGroupAction {
+  kind: 'archive' | 'restore' | 'delete'
+  group: ProductGroup
+}
+
 export function ProductsScreen() {
   const session = useSessionStore((state) => state.session)
   const canDelete = session?.permissions.includes('products.delete') ?? false
+  const canManage = session?.permissions.includes('products.manage') ?? false
 
   const [categories, setCategories] = useState<Category[]>([])
   const [products, setProducts] = useState<Product[]>([])
+  const [groups, setGroups] = useState<ProductGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -55,9 +63,12 @@ export function ProductsScreen() {
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
+  const [groupFormOpen, setGroupFormOpen] = useState(false)
+  const [editingGroup, setEditingGroup] = useState<ProductGroup | null>(null)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
 
   const [pending, setPending] = useState<PendingAction | null>(null)
+  const [pendingGroup, setPendingGroup] = useState<PendingGroupAction | null>(null)
   const [acting, setActing] = useState(false)
 
   const requestId = useRef(0)
@@ -94,6 +105,17 @@ export function ProductsScreen() {
     }
   }, [status, debouncedQuery, categoryFilter])
 
+  const loadGroups = useCallback(async () => {
+    try {
+      const rows = await api.groupsList(
+        status === 'active' ? {} : { includeArchived: true },
+      )
+      setGroups(rows.filter((group) => status !== 'archived' || !group.isActive))
+    } catch {
+      setGroups([])
+    }
+  }, [status])
+
   const loadCategories = useCallback(async () => {
     try {
       const rows = await api.categoriesList({ includeArchived: true })
@@ -106,6 +128,10 @@ export function ProductsScreen() {
   useEffect(() => {
     void loadProducts()
   }, [loadProducts])
+
+  useEffect(() => {
+    void loadGroups()
+  }, [loadGroups])
 
   useEffect(() => {
     void loadCategories()
@@ -123,15 +149,45 @@ export function ProductsScreen() {
     setFormOpen(true)
   }
 
+  function reloadAll(): Promise<void[]> {
+    return Promise.all([loadProducts(), loadGroups(), loadCategories()])
+  }
+
   async function handleSaved(product: Product, mode: 'create' | 'edit'): Promise<void> {
     setFormOpen(false)
     setEditing(null)
-    toast.success(mode === 'create' ? 'Product created' : 'Product updated')
+    toast.success(
+      mode === 'create'
+        ? 'Product created'
+        : product.groupId
+          ? 'Variant updated'
+          : 'Product updated',
+    )
     if (mode === 'create' && status === 'archived') setStatus('active')
-    if (mode === 'create' && categoryFilter === 'all' && product.categoryId) {
-      // keep filter as-is; the new row is visible under Active.
-    }
-    await Promise.all([loadProducts(), loadCategories()])
+    await reloadAll()
+  }
+
+  function openCreateGroup(): void {
+    setEditingGroup(null)
+    setGroupFormOpen(true)
+  }
+
+  function openEditGroup(group: ProductGroup): void {
+    setEditingGroup(group)
+    setGroupFormOpen(true)
+  }
+
+  async function handleGroupSaved(_group: ProductGroup, mode: 'create' | 'edit'): Promise<void> {
+    setGroupFormOpen(false)
+    setEditingGroup(null)
+    toast.success(mode === 'create' ? 'Product group created' : 'Product group updated')
+    if (mode === 'create' && status === 'archived') setStatus('active')
+    await reloadAll()
+  }
+
+  async function handleEditVariant(product: Product): Promise<void> {
+    setEditing(product)
+    setFormOpen(true)
   }
 
   async function handleCategoryCreated(category: Category): Promise<void> {
@@ -140,21 +196,38 @@ export function ProductsScreen() {
   }
 
   async function confirmPending(): Promise<void> {
-    if (!pending) return
+    if (!pending && !pendingGroup) return
     setActing(true)
     try {
-      if (pending.kind === 'delete') {
-        await api.productsDelete({ id: pending.product.id })
-        toast.success('Product deleted')
-      } else {
-        await api.productsSetActive({
-          id: pending.product.id,
-          active: pending.kind === 'restore',
-        })
-        toast.success(pending.kind === 'restore' ? 'Product restored' : 'Product archived')
+      if (pending) {
+        if (pending.kind === 'delete') {
+          await api.productsDelete({ id: pending.product.id })
+          toast.success('Product deleted')
+        } else {
+          await api.productsSetActive({
+            id: pending.product.id,
+            active: pending.kind === 'restore',
+          })
+          toast.success(pending.kind === 'restore' ? 'Product restored' : 'Product archived')
+        }
+      } else if (pendingGroup) {
+        if (pendingGroup.kind === 'delete') {
+          await api.groupsDelete({ id: pendingGroup.group.id })
+          toast.success('Product group deleted')
+        } else {
+          if (pendingGroup.kind === 'archive') {
+            await api.groupsArchive({ id: pendingGroup.group.id })
+          } else {
+            await api.groupsRestore({ id: pendingGroup.group.id })
+          }
+          toast.success(
+            pendingGroup.kind === 'restore' ? 'Product group restored' : 'Product group archived',
+          )
+        }
       }
       setPending(null)
-      await Promise.all([loadProducts(), loadCategories()])
+      setPendingGroup(null)
+      await reloadAll()
     } catch (caught) {
       toast.error(caught instanceof ApiError ? caught.message : 'That action could not be completed.')
     } finally {
@@ -187,11 +260,98 @@ export function ProductsScreen() {
           >
             Manage categories
           </Button>
+          {canManage ? (
+            <Button
+              variant="secondary"
+              iconLeft={<PlusIcon className="h-4 w-4" />}
+              onClick={openCreateGroup}
+            >
+              New product group
+            </Button>
+          ) : null}
           <Button iconLeft={<PlusIcon className="h-4 w-4" />} onClick={openCreate}>
             New product
           </Button>
         </div>
       </div>
+
+      {canManage && groups.length > 0 ? (
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <div>
+              <h2 className="text-sm font-semibold text-ink-900">Product groups</h2>
+              <p className="text-xs text-ink-600">
+                Shared name, category and {status === 'active' ? 'active ' : ''}options sold
+                individually.
+              </p>
+            </div>
+          </div>
+          <div className="divide-y divide-line">
+            {groups.map((group) => (
+              <div
+                key={group.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-canvas/70"
+              >
+                <div className="flex items-center gap-3">
+                  <ProductImage
+                    imagePath={group.imagePath}
+                    thumbPath={group.thumbPath}
+                    name={group.name}
+                    className="h-10 w-10 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium text-ink-900">{group.name}</p>
+                      <Badge tone={group.isActive ? 'success' : 'neutral'}>
+                        {group.isActive ? 'Active' : 'Archived'}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-ink-400">
+                      {group.optionAxis} · {group.categoryName} · {group.variants.length} variant
+                      {group.variants.length === 1 ? '' : 's'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openEditGroup(group)}
+                    title="Edit group"
+                    aria-label={`Edit group ${group.name}`}
+                    className="flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+                  >
+                    <EditIcon className="h-4 w-4" /> Edit group
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingGroup({ kind: group.isActive ? 'archive' : 'restore', group })}
+                    title={group.isActive ? 'Archive group' : 'Restore group'}
+                    aria-label={`${group.isActive ? 'Archive' : 'Restore'} group ${group.name}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-ink-600 hover:bg-warning/10 hover:text-warning"
+                  >
+                    {group.isActive ? (
+                      <ArchiveIcon className="h-4 w-4" />
+                    ) : (
+                      <RestoreIcon className="h-4 w-4" />
+                    )}
+                  </button>
+                  {canDelete && !group.isActive ? (
+                    <button
+                      type="button"
+                      onClick={() => setPendingGroup({ kind: 'delete', group })}
+                      title="Delete group"
+                      aria-label={`Delete group ${group.name}`}
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-ink-600 hover:bg-danger/10 hover:text-danger"
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
 
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-end gap-3 border-b border-line p-4">
@@ -296,7 +456,12 @@ export function ProductsScreen() {
                           />
                           <div className="min-w-0">
                             <p className="truncate font-medium text-ink-900">{product.name}</p>
-                            <p className="truncate text-xs text-ink-400">{product.sku}</p>
+                            <p className="truncate text-xs text-ink-400">
+                              {product.groupName && product.variantLabel
+                                ? `${product.groupName} · ${product.variantLabel} · `
+                                : ''}
+                              {product.sku}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -388,44 +553,70 @@ export function ProductsScreen() {
         onCategoryCreated={handleCategoryCreated}
       />
 
+      <GroupFormModal
+        open={groupFormOpen}
+        group={editingGroup}
+        categories={categories}
+        canDelete={canDelete}
+        onClose={() => {
+          setGroupFormOpen(false)
+          setEditingGroup(null)
+        }}
+        onSaved={handleGroupSaved}
+        onEditVariant={handleEditVariant}
+        onCategoryCreated={handleCategoryCreated}
+      />
+
       <CategoriesDialog
         open={categoriesOpen}
         categories={categories}
         onClose={() => setCategoriesOpen(false)}
-        onChanged={() => {
-          void loadCategories()
-          void loadProducts()
-        }}
+        onChanged={() => void reloadAll()}
       />
 
       <ConfirmDialog
-        open={pending !== null}
+        open={pending !== null || pendingGroup !== null}
         title={
-          pending?.kind === 'delete'
-            ? 'Delete product?'
-            : pending?.kind === 'restore'
-              ? 'Restore product?'
-              : 'Archive product?'
+          pendingGroup
+            ? pendingGroup.kind === 'delete'
+              ? 'Delete product group?'
+              : pendingGroup.kind === 'restore'
+                ? 'Restore product group?'
+                : 'Archive product group?'
+            : pending?.kind === 'delete'
+              ? 'Delete product?'
+              : pending?.kind === 'restore'
+                ? 'Restore product?'
+                : 'Archive product?'
         }
         message={
-          pending?.kind === 'delete'
-            ? `“${pending.product.name}” will be permanently removed. This cannot be undone.`
-            : pending?.kind === 'restore'
-              ? `“${pending.product.name}” will return to the Sales grid.`
-              : `“${pending?.product.name ?? ''}” will disappear from the Sales grid but stay in history and reports.`
+          pendingGroup
+            ? pendingGroup.kind === 'delete'
+              ? `“${pendingGroup.group.name}” and its unused variants will be permanently removed.`
+              : pendingGroup.kind === 'restore'
+                ? `“${pendingGroup.group.name}” and its variants will return to the Sales grid.`
+                : `“${pendingGroup.group.name}” and all its variants will disappear from the Sales grid but stay in history and reports.`
+            : pending?.kind === 'delete'
+              ? `“${pending.product.name}” will be permanently removed. This cannot be undone.`
+              : pending?.kind === 'restore'
+                ? `“${pending.product.name}” will return to the Sales grid.`
+                : `“${pending?.product.name ?? ''}” will disappear from the Sales grid but stay in history and reports.`
         }
         confirmLabel={
-          pending?.kind === 'delete'
+          (pendingGroup?.kind ?? pending?.kind) === 'delete'
             ? 'Delete'
-            : pending?.kind === 'restore'
+            : (pendingGroup?.kind ?? pending?.kind) === 'restore'
               ? 'Restore'
               : 'Archive'
         }
-        tone={pending?.kind === 'delete' ? 'danger' : 'primary'}
+        tone={(pendingGroup?.kind ?? pending?.kind) === 'delete' ? 'danger' : 'primary'}
         loading={acting}
         onConfirm={() => void confirmPending()}
         onCancel={() => {
-          if (!acting) setPending(null)
+          if (!acting) {
+            setPending(null)
+            setPendingGroup(null)
+          }
         }}
       />
     </div>

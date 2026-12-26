@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, Menu, protocol, session, shell } from 'electron'
-import type { MenuItemConstructorOptions } from 'electron'
+import type { MenuItemConstructorOptions, Session } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -15,6 +15,7 @@ import { AuditService } from './services/audit.service'
 import { SessionService } from './services/session.service'
 import { AuthService } from './services/auth.service'
 import { CategoryService } from './services/category.service'
+import { ProductGroupService } from './services/group.service'
 import { ProductService } from './services/product.service'
 import { InventoryService } from './services/inventory.service'
 import { SaleService } from './services/sale.service'
@@ -27,19 +28,21 @@ import { ImageService } from './services/image.service'
 import { ChromiumImageTranscoder } from './services/image.transcoder'
 import { UserService } from './services/user.service'
 import { BackupService } from './services/backup.service'
+import { UpdateService } from './services/update.service'
+import { createElectronUpdaterBackend } from './updater/electron.backend'
+import { IMAGE_SCHEME } from '../shared/branding'
 import { APP_NAME, DB_FILE_NAME } from '../shared/constants'
-import type { SessionEvent } from '../shared/types'
+import type { SessionEvent, UpdateStatus } from '../shared/types'
 
 const isDev = !app.isPackaged
 const rendererDevUrl = process.env.ELECTRON_RENDERER_URL
 const rendererIndex = join(__dirname, '../renderer/index.html')
 
 /**
- * Privileged scheme used to show imported product images without exposing the
- * filesystem to the renderer (ADR-010, architecture §11). Must be registered
- * before `app.whenReady`.
+ * Privileged scheme used to show imported product and store branding images
+ * without exposing the filesystem to the renderer (ADR-010, architecture §11).
+ * Must be registered before `app.whenReady`.
  */
-const IMAGE_SCHEME = 'pos-image'
 protocol.registerSchemesAsPrivileged([
   {
     scheme: IMAGE_SCHEME,
@@ -51,6 +54,7 @@ let mainWindow: BrowserWindow | null = null
 let database: DatabasePort | null = null
 let sessions: SessionService | null = null
 let transcoder: ChromiumImageTranscoder | null = null
+let updatesService: UpdateService | null = null
 let logger: Logger = createLogger(null, { console: isDev })
 
 app.setName(APP_NAME)
@@ -174,7 +178,14 @@ function createWindow(): void {
     },
   })
 
-  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.once('ready-to-show', () => {
+    const contents = mainWindow?.webContents
+    // Recover installs that persisted a zoom level from an earlier PNG export.
+    if (mainWindow && contents && !mainWindow.isDestroyed() && contents.getZoomFactor() !== 1) {
+      contents.setZoomFactor(1)
+    }
+    mainWindow?.show()
+  })
   mainWindow.on('closed', () => {
     mainWindow = null
   })
@@ -199,16 +210,16 @@ function createWindow(): void {
   }
 }
 
-function configureSession(): void {
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
+function configureSession(target: Session): void {
+  target.setPermissionRequestHandler((_contents, _permission, callback) => {
     callback(false)
   })
-  session.defaultSession.setPermissionCheckHandler(() => false)
+  target.setPermissionCheckHandler(() => false)
 
   // The shipped app is offline by design (ADR-012): no HTTP(S)/WebSocket request
   // can leave the process. In development the Vite server is still reachable.
   if (app.isPackaged) {
-    session.defaultSession.webRequest.onBeforeRequest(
+    target.webRequest.onBeforeRequest(
       { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
       (_details, callback) => {
         callback({ cancel: true })
@@ -217,11 +228,42 @@ function configureSession(): void {
   }
 }
 
+/** Registers the privileged image scheme handler for a given session. */
+function registerImageProtocol(target: Session, images: ImageService): void {
+  target.protocol.handle(IMAGE_SCHEME, (request) => {
+    let url: URL
+    try {
+      url = new URL(request.url)
+    } catch {
+      return new Response('Not found', { status: 404 })
+    }
+    const name = decodeURIComponent(url.pathname.replace(/^\//, ''))
+    const file = images.resolveForProtocol(url.hostname, name)
+    if (!file) return new Response('Not found', { status: 404 })
+    try {
+      return new Response(readFileSync(file), {
+        headers: {
+          'Content-Type': 'image/webp',
+          'Cache-Control': 'no-store',
+        },
+      })
+    } catch {
+      return new Response('Not found', { status: 404 })
+    }
+  })
+}
+
 /** Push a forced session ending to the renderer (idle lock, logout elsewhere). */
 function broadcastSessionEvent(event: SessionEvent): void {
   if (!mainWindow || mainWindow.isDestroyed()) return
   mainWindow.webContents.send('session.event', event)
   logger.info('session.event', { type: event.type, reason: event.reason })
+}
+
+/** Push update state changes to the authenticated renderer (R-12). */
+function broadcastUpdateStatus(status: UpdateStatus): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.webContents.send('updates.status', { type: 'status', status })
 }
 
 const gotLock = app.requestSingleInstanceLock()
@@ -261,7 +303,11 @@ if (!gotLock) {
     }
 
     database = opened.db
-    configureSession()
+    // Hidden receipt export uses its own in-memory session: its 2× PNG zoom
+    // lives only there and never writes a per-host zoom level to Preferences.
+    const exportSession = session.fromPartition('receipt-export')
+    configureSession(session.defaultSession)
+    configureSession(exportSession)
 
     const audit = new AuditService(opened.db)
     sessions = new SessionService(opened.settings, (event) => broadcastSessionEvent(event))
@@ -271,6 +317,7 @@ if (!gotLock) {
     const images = new ImageService(userData, transcoder)
     const categories = new CategoryService(opened.db, audit)
     const products = new ProductService(opened.db, opened.settings, audit, images)
+    const groups = new ProductGroupService(opened.db, opened.settings, audit, images, products)
     const inventory = new InventoryService(opened.db, audit)
     const sales = new SaleService(opened.db, opened.settings, audit)
     const salesExport = new SalesCsvExportService({
@@ -321,6 +368,7 @@ if (!gotLock) {
       renderer: new ChromiumReceiptRenderer({
         devUrl: rendererDevUrl ?? null,
         filePath: join(__dirname, '../renderer/export.html'),
+        session: exportSession,
       }),
       chooseSavePath: async (defaultName, format) => {
         if (receiptDirOverride && receiptDirOverride.trim() !== '') {
@@ -375,18 +423,31 @@ if (!gotLock) {
       },
     })
 
+    const updates = new UpdateService(createElectronUpdaterBackend(logger), logger, {
+      currentVersion: app.getVersion(),
+      isPackaged: app.isPackaged,
+      platform: process.platform,
+    })
+    updatesService = updates
+    updates.onChange(broadcastUpdateStatus)
+
     const pickLogo = async () => {
+      // Test-only hook: E2E cannot drive a native dialog, so a local fixture
+      // path substitutes for the picker (same pattern as POS_E2E_IMAGE_PATH).
+      const fixture = process.env.POS_E2E_LOGO_PATH
       const options = {
         title: 'Select store logo',
         properties: ['openFile'] as Array<'openFile'>,
         filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
       }
       const result =
-        mainWindow && !mainWindow.isDestroyed()
-          ? await dialog.showOpenDialog(mainWindow, options)
-          : await dialog.showOpenDialog(options)
+        fixture && fixture.trim() !== ''
+          ? { canceled: false, filePaths: [fixture] }
+          : mainWindow && !mainWindow.isDestroyed()
+            ? await dialog.showOpenDialog(mainWindow, options)
+            : await dialog.showOpenDialog(options)
       if (result.canceled || !result.filePaths[0]) return { cancelled: true as const }
-      const imported = await images.importFromFile(result.filePaths[0])
+      const imported = await images.importLogoFromFile(result.filePaths[0])
       return { cancelled: false as const, ...imported }
     }
 
@@ -432,27 +493,8 @@ if (!gotLock) {
       return result.canceled || !result.filePaths[0] ? null : result.filePaths[0]
     }
 
-    protocol.handle(IMAGE_SCHEME, (request) => {
-      let url: URL
-      try {
-        url = new URL(request.url)
-      } catch {
-        return new Response('Not found', { status: 404 })
-      }
-      const name = decodeURIComponent(url.pathname.replace(/^\//, ''))
-      const file = images.resolveForProtocol(url.hostname, name)
-      if (!file) return new Response('Not found', { status: 404 })
-      try {
-        return new Response(readFileSync(file), {
-          headers: {
-            'Content-Type': 'image/webp',
-            'Cache-Control': 'no-store',
-          },
-        })
-      } catch {
-        return new Response('Not found', { status: 404 })
-      }
-    })
+    registerImageProtocol(session.defaultSession, images)
+    registerImageProtocol(exportSession, images)
 
     const context: IpcContext = {
       db: opened.db,
@@ -462,6 +504,7 @@ if (!gotLock) {
       audit,
       categories,
       products,
+      groups,
       images,
       inventory,
       sales,
@@ -471,6 +514,7 @@ if (!gotLock) {
       receipts,
       users,
       backup,
+      updates,
       logger,
       trustedOrigins: trustedOrigins(),
       appVersion: app.getVersion(),
@@ -487,6 +531,9 @@ if (!gotLock) {
     buildMenu()
     createWindow()
     sessions.startIdleTimer()
+
+    // ADR-014: exactly one automatic check, packaged builds only. Never block startup on it.
+    if (app.isPackaged) void updates.check().catch(() => {})
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -506,6 +553,8 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   sessions?.stopIdleTimer()
+  updatesService?.dispose()
+  updatesService = null
   transcoder?.dispose()
   transcoder = null
   try {

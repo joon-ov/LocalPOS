@@ -1,5 +1,6 @@
 import initSql from '../../../database/migrations/001_init.sql?raw'
 import seedDefaultsSql from '../../../database/migrations/002_seed_defaults.sql?raw'
+import variantGroupsSql from '../../../database/migrations/003_product_variant_groups.sql?raw'
 import { withTransaction } from './transaction'
 import type { DatabasePort } from './port'
 import { SETTING_KEYS } from '../../shared/constants'
@@ -18,6 +19,7 @@ export interface Migration {
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: '001_init', sql: initSql },
   { version: 2, name: '002_seed_defaults', sql: seedDefaultsSql },
+  { version: 3, name: '003_product_variant_groups', sql: variantGroupsSql },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0

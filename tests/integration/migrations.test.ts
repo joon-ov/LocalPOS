@@ -68,6 +68,7 @@ describe('migration runner', () => {
     expect(applied).toEqual([
       { version: 1, name: '001_init' },
       { version: 2, name: '002_seed_defaults' },
+      { version: 3, name: '003_product_variant_groups' },
     ])
   })
 
@@ -82,6 +83,7 @@ describe('migration runner', () => {
         'audit_log',
         'categories',
         'inventory_movements',
+        'product_groups',
         'products',
         'receipt_sequences',
         'sale_items',

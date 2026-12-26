@@ -5,6 +5,7 @@ import type {
   Category,
   FinalizeSaleResult,
   ImagePickResult,
+  ProductGroup,
   InventoryListResult,
   InventoryMovementPage,
   InventoryReconcileResult,
@@ -17,6 +18,8 @@ import type {
   SalesContext,
   Session,
   SessionEvent,
+  UpdateEvent,
+  UpdateStatus,
 } from '../shared/types'
 import type { ReceiptExportResult } from '../shared/receipt'
 import type {
@@ -25,6 +28,10 @@ import type {
   CategorySetActiveInput,
   CategoryUpdateInput,
   ChangePasswordInput,
+  GroupCreateInput,
+  GroupIdInput,
+  GroupUpdateInput,
+  GroupsListInput,
   ImagePickInput,
   InventoryAdjustInput,
   InventoryListInput,
@@ -43,6 +50,8 @@ import type {
   SaleListInput,
   SaleVoidInput,
   SetupInput,
+  VariantCreateInput,
+  VariantUpdateInput,
 } from '../shared/schemas'
 
 /**
@@ -69,6 +78,18 @@ const api: PosApi = {
       ipcRenderer.removeListener('session.event', listener)
     }
   },
+  updatesStatus: (): Promise<Result<UpdateStatus>> => ipcRenderer.invoke('updates.status'),
+  updatesCheck: (): Promise<Result<UpdateStatus>> => ipcRenderer.invoke('updates.check'),
+  updatesDownload: (): Promise<Result<UpdateStatus>> => ipcRenderer.invoke('updates.download'),
+  updatesInstall: (): Promise<Result<OkResult>> => ipcRenderer.invoke('updates.install'),
+  updatesOpenRelease: (): Promise<Result<OkResult>> => ipcRenderer.invoke('updates.openRelease'),
+  onUpdateStatus: (handler: (event: UpdateEvent) => void): (() => void) => {
+    const listener = (_event: unknown, payload: UpdateEvent): void => handler(payload)
+    ipcRenderer.on('updates.status', listener)
+    return () => {
+      ipcRenderer.removeListener('updates.status', listener)
+    }
+  },
   categoriesList: (input: CategoriesListInput): Promise<Result<Category[]>> =>
     ipcRenderer.invoke('categories.list', input),
   categoriesCreate: (input: CategoryCreateInput): Promise<Result<Category>> =>
@@ -91,6 +112,28 @@ const api: PosApi = {
     ipcRenderer.invoke('products.delete', input),
   pickAndImportImage: (input?: ImagePickInput): Promise<Result<ImagePickResult>> =>
     ipcRenderer.invoke('images.pickAndImport', input),
+  groupsList: (input: GroupsListInput): Promise<Result<ProductGroup[]>> =>
+    ipcRenderer.invoke('groups.list', input),
+  groupsGet: (input: GroupIdInput): Promise<Result<ProductGroup>> =>
+    ipcRenderer.invoke('groups.get', input),
+  groupsCreate: (input: GroupCreateInput): Promise<Result<ProductGroup>> =>
+    ipcRenderer.invoke('groups.create', input),
+  groupsUpdate: (input: GroupUpdateInput): Promise<Result<ProductGroup>> =>
+    ipcRenderer.invoke('groups.update', input),
+  groupsArchive: (input: GroupIdInput): Promise<Result<ProductGroup>> =>
+    ipcRenderer.invoke('groups.archive', input),
+  groupsRestore: (input: GroupIdInput): Promise<Result<ProductGroup>> =>
+    ipcRenderer.invoke('groups.restore', input),
+  groupsDelete: (input: GroupIdInput): Promise<Result<OkResult>> =>
+    ipcRenderer.invoke('groups.delete', input),
+  variantCreate: (input: VariantCreateInput): Promise<Result<Product>> =>
+    ipcRenderer.invoke('variant.create', input),
+  variantUpdate: (input: VariantUpdateInput): Promise<Result<Product>> =>
+    ipcRenderer.invoke('variant.update', input),
+  variantArchive: (input: ProductIdInput): Promise<Result<Product>> =>
+    ipcRenderer.invoke('variant.archive', input),
+  variantRestore: (input: ProductIdInput): Promise<Result<Product>> =>
+    ipcRenderer.invoke('variant.restore', input),
   inventoryList: (input: InventoryListInput): Promise<Result<InventoryListResult>> =>
     ipcRenderer.invoke('inventory.list', input),
   inventoryMovements: (input: InventoryMovementsInput): Promise<Result<InventoryMovementPage>> =>

@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { DiagnosticsDTO, InventoryReconcileResult, SettingsDTO } from '@shared/types'
 import { api, ApiError } from '../lib/api'
+import { useAppStore } from '../stores/app.store'
 import { useToastStore } from '../stores/toast.store'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { StoreLogo } from '../components/ui/StoreLogo'
+import { UpdatePanel } from '../components/UpdatePanel'
 import { Field, inputClasses, selectClasses, textareaClasses } from '../components/ui/Field'
 import { Modal } from '../components/ui/Modal'
 
@@ -136,6 +139,11 @@ export function SettingsScreen() {
       }
       const saved = await api.settingsUpdate(payload)
       setForm(dtoToForm(saved))
+      try {
+        useAppStore.getState().setInfo(await api.appInfo())
+      } catch {
+        // Best-effort header refresh; settings were already saved.
+      }
       toast('success', 'Settings saved.')
     } catch (err) {
       if (err instanceof ApiError) {
@@ -263,8 +271,12 @@ export function SettingsScreen() {
               <div>
                 <span className="mb-1 block text-sm font-medium text-ink-800">Logo</span>
                 <div className="flex items-center gap-3">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-md border border-line bg-surface-muted text-xs text-ink-500 overflow-hidden">
-                    {form.store.logoPath ? <span className="px-1 text-center">Logo set</span> : <span>None</span>}
+                  <div className="h-14 w-14 overflow-hidden rounded-md border border-line bg-surface-muted">
+                    <StoreLogo
+                      logoPath={form.store.logoPath}
+                      storeName={form.store.name}
+                      className="h-full w-full text-base"
+                    />
                   </div>
                   <Button type="button" variant="secondary" onClick={() => void pickLogo()} disabled={busyAction === 'logo'}>
                     {busyAction === 'logo' ? 'Importing...' : 'Upload logo'}
@@ -273,7 +285,7 @@ export function SettingsScreen() {
                     <Button type="button" variant="ghost" onClick={() => setStore('logoPath', '')}>Remove</Button>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-ink-500">PNG, JPG, or WebP. Max 2 MB.</p>
+                <p className="mt-1 text-xs text-ink-500">PNG, JPG, or WebP. Max 2 MB, 4000 px per side.</p>
               </div>
             </div>
             <div className="md:col-span-2">
@@ -357,6 +369,8 @@ export function SettingsScreen() {
           <Button variant="secondary" onClick={() => void loadDiagnostics()} disabled={busyAction === 'diagnostics'}>{busyAction === 'diagnostics' ? 'Loading...' : 'Diagnostics'}</Button>
         </div>
       </section>
+
+      <UpdatePanel />
 
       <ConfirmDialog
         open={restoreConfirmOpen}

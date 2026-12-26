@@ -35,5 +35,5 @@ src/
 
 | Channel | Purpose |
 |---|---|
-| `app.info` | App version, schema version, SQLite version, DB path, store name |
+| `app.info` | App version, schema version, SQLite version, DB path, store name, `storeLogoPath` |
 | `onboarding.status` | `{ needsSetup }` based on active Admin count |

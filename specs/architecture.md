@@ -1,6 +1,6 @@
 # Architecture — POS System
 
-**Version:** 1.3 · **Status:** Approved (M0–M6 implemented)
+**Version:** 2.2 · **Status:** Approved (M0–M9; R-12 amendment ADR-014; logo display and export zoom isolation amendment 2026-12-24)
 **Implements:** `requirements.md` · **Governed by:** `constitution.md`
 
 ---
@@ -46,8 +46,11 @@
 - The **renderer** holds no privileged capability. `nodeIntegration: false`,
   `contextIsolation: true`, `sandbox: true`, `webSecurity: true`.
 - The **preload** exposes exactly one frozen object, `window.pos`, whose functions are one-to-one
-  with the IPC contract in §4. It performs no logic beyond marshalling.
+  with the IPC contract in §4. It performs no logic beyond marshalling. It also forwards the
+  main-pushed `session.event` and `updates.status` events.
 - External navigation, `window.open`, and webviews are denied. A strict CSP forbids remote origins.
+- The packaged renderer's `webRequest` block stays in force. Only `src/main/updater/**` may make an
+  outbound request, and only to the declared GitHub Releases feed (ADR-014).
 
 ## 3. Layer responsibilities
 
@@ -71,6 +74,9 @@ src/main/
     settings.service.ts typed settings with defaults
     backup.service.ts   backup folder / restore with validation
     audit.service.ts    write-only audit trail
+  updater/
+    backend.ts          electron-updater adapter; the only network-capable code (ADR-014)
+    update.service.ts   status machine, Admin-gated check/download/install actions
   repositories/
     *.repo.ts           prepared SQL statements only; no business rules
   db/
@@ -120,7 +126,7 @@ additionally role-checked.
 
 | Channel | Input (Zod) | Output | Roles |
 |---|---|---|---|
-| `app.info` | — | app version, schema version, store profile (public subset) | any |
+| `app.info` | — | app version, schema version, store name and `storeLogoPath` (public subset) | any |
 | `onboarding.status` | — | `{ needsSetup: boolean }` | any |
 | `onboarding.createAdmin` | name, username, password | session | first run only |
 | `auth.login` | username, password | session `{ user, permissions }` | any |
@@ -165,11 +171,17 @@ additionally role-checked.
 | `reports.inventory` | — | stock snapshot | Manager+ |
 | `reports.export` | report id + format CSV | file path | Manager+ |
 | `settings.get` | — | typed settings | Admin (store subset: any) |
-| `settings.update` | partial settings | settings | Admin |
+| `settings.update` | partial settings | settings; asserts logo file exists, deletes replaced/removed branding file | Admin |
+| `settings.pickLogo` | — | `{ cancelled: true } \| { cancelled: false, imagePath: 'images/branding/logo.webp' }` | Admin |
 | `receipt.export` | saleId, format `pdf`\|`png` | `{ cancelled: false, path }` \| `{ cancelled: true }` | any; same scope as `sales.get` |
 | `receipt.showInFolder` | path returned by a previous `receipt.export` | `{ ok }` | any; rejects any other path |
 | `backup.create` | — | folder path | Admin |
 | `backup.restore` | folder path | `{ ok, restartRequired }` | Admin |
+| `updates.status` | — | current `UpdateStatus` snapshot | Admin |
+| `updates.check` | — | `UpdateStatus` after check | Admin |
+| `updates.download` | — | `UpdateStatus` after download starts/completes | Admin |
+| `updates.install` | — | `{ ok }`; closes and relaunches the app | Admin |
+| `updates.openRelease` | — | `{ ok }`; opens the GitHub release page in the browser | Admin |
 
 ### 4.3 Guard pipeline
 
@@ -207,6 +219,9 @@ ipcMain.handle(channel, async (event, rawInput) => {
 9. Archived products cannot be sold. If a cart contains a product archived or repriced since it was
    added, finalize fails with `CART_STALE` and names the affected items.
 10. All sensitive actions append an audit row in the same transaction.
+11. Update checks/download/install are Admin-only. Install is accepted only after an explicit
+    confirmation from Settings while the cart is empty; main re-checks the role and downloaded state.
+    macOS exposes status only and opens the release page instead of downloading/installing.
 
 ## 6. Money and pricing (canonical)
 
@@ -307,7 +322,7 @@ and invalidated on update.
 | `store.address` | string | `""` |
 | `store.contact` | string | `""` |
 | `store.tin` | string | `""` |
-| `store.logoPath` | string? | `null` |
+| `store.logoPath` | string | `""` (empty = default `₱` mark; managed value `images/branding/logo.webp`) |
 | `store.receiptFooter` | string | `"Thank you for your purchase!"` |
 | `tax.enabled` | boolean | `true` |
 | `tax.rateBp` | integer | `1200` (12%) |
@@ -327,15 +342,23 @@ and invalidated on update.
 | `{userData}/pos.sqlite` (+ `-wal`, `-shm`) | Database |
 | `{userData}/images/products/<uuid>.webp` | Imported product images (re-encoded WebP, longest side ≤ 2000 px) |
 | `{userData}/images/products/thumbs/<uuid>.webp` | Thumbnails (300×300 cover-cropped WebP) |
-| `{userData}/images/branding/logo.<ext>` | Store logo |
+| `{userData}/images/branding/logo.webp` | Store logo (single managed WebP file) |
 | `{userData}/logs/app.log` | Rotating log (7 days) |
 | `{userData}/backups/…` | Operator-created backup folders |
 | `{userData}/exports/…` | CSV / PDF / PNG exports |
 
-Image validation: `png|jpg|jpeg|webp`, ≤ 5 MB, dimensions ≤ 6000 px, decoded and re-encoded to WebP
-(prevents polyglot files), longest stored side ≤ 2000 px, thumbnail 300×300 cover-cropped. The
-database stores only the relative paths; the renderer loads them through the privileged
-`pos-image://product|thumb/<file>.webp` scheme, never a filesystem path or remote URL.
+Product image validation: `png|jpg|jpeg|webp`, ≤ 5 MB, dimensions ≤ 6000 px, decoded and re-encoded
+to WebP (prevents polyglot files), longest stored side ≤ 2000 px, thumbnail 300×300 cover-cropped.
+Store logo validation: same content/magic-byte checks, ≤ 2 MB, ≤ 4000 px per side, re-encoded to a
+single `images/branding/logo.webp` with an atomic replace; removal deletes that file. The database
+stores only relative paths; the renderer loads them through the privileged
+`pos-image://product|thumb/<uuid>.webp` and `pos-image://branding/logo.webp` schemes, never a
+filesystem path or remote URL. The `pos-image://` handler is registered on both the default session and the hidden export
+window's isolated in-memory `receipt-export` session (`session.fromPartition('receipt-export')`)
+so the export window can load the same logo. The export session receives the same offline
+request block and permission handlers as the default session, and keeps its 2× PNG zoom out of
+the default session's persisted `per_host_zoom_levels`. On startup the main window resets its zoom
+factor to 1 if a previous install left a persisted non-1 zoom level.
 
 ## 12. Receipt rendering
 
@@ -351,8 +374,10 @@ database stores only the relative paths; the renderer loads them through the pri
 - **PDF**: the window is sized to the measured CSS height at 380 px wide and Chromium's
   `webContents.printToPDF` is used purely as a document converter (page size in inches, zero
   margins). No printer is enumerated or invoked and no print dialog is shown.
-- **PNG**: the same window is zoomed 2×, resized to 760 DIP, re-measured and captured with
-  `webContents.capturePage`, producing a 760 px-wide image.
+- **PNG**: the same window (in the isolated `receipt-export` session) is zoomed 2×, resized to
+  760 DIP, re-measured and captured with `webContents.capturePage`, producing a 760 px-wide image.
+  The zoom factor applies only to that in-memory session, so the main window is never zoomed and
+  no zoom level is persisted across restarts.
 - The target path always comes from the native save dialog. The renderer never supplies a path, and
   "Show in folder" only accepts a path the export service just wrote.
 
@@ -380,18 +405,22 @@ check; the matrix lives in `specs/review/traceability.md`.
 
 Test-only environment overrides (read in main only, never exposed to the renderer; production
 behavior is unchanged): `POS_DB_PATH` selects the database file, `POS_IDLE_LOCK_MINUTES` shortens the
-idle timer, `POS_USER_DATA` relocates `userData` for E2E isolation, `POS_E2E_IMAGE_PATH`
-substitutes a fixture for the native image dialog, and `POS_E2E_RECEIPT_DIR` replaces the receipt
-save dialog with a deterministic directory so exports can be asserted on disk.
+idle timer, `POS_USER_DATA` relocates `userData` for E2E isolation, `POS_E2E_IMAGE_PATH` and
+`POS_E2E_LOGO_PATH` substitute fixtures for the native product-image and logo dialogs, and
+`POS_E2E_RECEIPT_DIR` replaces the receipt save dialog with a deterministic directory so exports
+can be asserted on disk.
 
 ## 15. Build and packaging
 
 - `npm run dev` → electron-vite dev (main hot reload, renderer HMR).
 - `npm run build` → typecheck + bundle main/preload/renderer.
-- `npm run dist` → electron-builder: `dmg` (macOS arm64/x64), `nsis` (Windows x64).
+- `npm run dist` → electron-builder: `dmg` + `zip` (macOS arm64/x64), `nsis` (Windows x64).
+- `npm run publish` → electron-builder `--publish always` with `GH_TOKEN`, used by the release workflow.
 - `asar: true`; no native addons are bundled (SQLite is built into Electron's Node runtime).
-- `postinstall: electron-builder install-app-deps` rebuilds the native module for Electron's ABI.
-- No auto-update, no code signing in v1 (signing noted as OQ-11 for Windows distribution).
+- Publish provider: GitHub Releases (`joon-ov/LocalPOS`); update metadata (`latest.yml`,
+  `latest-mac.yml`) and blockmaps ship with each release.
+- No code signing in v1. Windows NSIS works unsigned with SmartScreen warnings; macOS update is
+  notify-only until a paid Developer ID/notarization path is approved (ADR-014).
 
 ## 16. Deferred architecture (documented, not built)
 
@@ -406,3 +435,6 @@ wedge, thermal printing, cloud backup. None may be added without a constitution 
 | 1.1 | 2026-12-10 | M2 implementation sync: `images.pickAndImport` result shape; `products.list` `includeArchived`; images re-encoded to WebP with stored longest side ≤ 2000 px and served via `pos-image://`; test-only environment overrides documented |
 | 1.2 | 2026-12-14 | M5 implementation sync: `receipt.showInFolder` channel and scoped `receipt.export` result; Cashier own/current-day scope for `sales.get`; §12 documents the shared `ReceiptDocument`, hidden `export.html` window, PDF page sizing and 2× PNG capture; `POS_E2E_RECEIPT_DIR` added; status advanced to M0–M5 |
 | 1.3 | 2026-12-15 | M6 implementation sync: `sales.list`/`sales.cashiers`/`sales.void`/`sales.exportCsv` channels; Cashier list/detail/export scoped to own current local day; void is Manager/Admin, typed `VOID`, atomic stock return + audit; CSV export uses save dialog and exported-path allowlist; status advanced to M0–M6 |
+| 2.0 | 2026-12-21 | ADR-014 amendment: scoped GitHub Releases updater; `src/main/updater/**` is the sole network path; `updates.*` IPC channels and pushed status event; Windows NSIS full auto-update, macOS notify-only; GitHub Actions tagged release publishing |
+| 2.1 | 2026-12-23 | Logo display sync: dedicated `images/branding/logo.webp` served via `pos-image://branding/logo.webp`; `settings.pickLogo` and `app.info.storeLogoPath` contracts; logo validation and cleanup on removal; `POS_E2E_LOGO_PATH` documented |
+| 2.2 | 2026-12-24 | Export zoom isolation: hidden receipt window uses an isolated in-memory `receipt-export` session with its own `pos-image://` handler and offline rules; main window resets persisted non-1 zoom on startup |

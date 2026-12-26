@@ -1,4 +1,5 @@
 import { BrowserWindow } from 'electron'
+import type { Session } from 'electron'
 import { writeFile } from 'node:fs/promises'
 import type { ReceiptDTO, ReceiptFormat } from '../../shared/receipt'
 import type { ReceiptRendererPort } from './receipt.service'
@@ -8,6 +9,8 @@ export interface ReceiptExportEntry {
   devUrl: string | null
   /** Built `out/renderer/export.html`. */
   filePath: string
+  /** Isolated in-memory session so 2× PNG zoom never affects the main window. */
+  session?: Session
 }
 
 const RECEIPT_WIDTH_PX = 380
@@ -41,6 +44,7 @@ export class ChromiumReceiptRenderer implements ReceiptRendererPort {
       enableLargerThanScreen: true,
       backgroundColor: '#ffffff',
       webPreferences: {
+        session: this.entry.session,
         nodeIntegration: false,
         contextIsolation: true,
         sandbox: true,
